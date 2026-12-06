@@ -81,39 +81,7 @@ struct LibraryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Library")
-                            .font(.scaled(size: 34, weight: .semibold, design: .serif))
-                        // Videos and articles sit on the shelf too, so they aren't all "books".
-                        Text(app.library.isEmpty ? "Your books will appear here." :
-                             "\(app.library.count) item\(app.library.count == 1 ? "" : "s")")
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if app.library.count > 1 {
-                        searchField
-                        Picker("Sort", selection: $sort) {
-                            ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) }
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .fixedSize()
-                        .controlSize(.large)
-                        .help("Sort the library")
-                    }
-                    Button { app.showAddLink = true } label: {
-                        Label("Add Link…", systemImage: "link").padding(.horizontal, 4)
-                    }
-                    .controlSize(.large)
-                    Button { app.presentOpenPanel() } label: {
-                        Label("Open Book…", systemImage: "plus")
-                            .padding(.horizontal, 4)
-                    }
-                    .controlSize(.large)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut("o")
-                }
+                header
 
                 if app.library.isEmpty {
                     emptyState
@@ -187,6 +155,80 @@ struct LibraryView: View {
         }
     }
 
+    /// One row when it fits (Mac, iPad landscape); otherwise search and sort move to a second row, and on
+    /// the narrowest screens the buttons drop their text. Nothing in it ever wraps mid-word.
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                titleBlock
+                Spacer(minLength: 16)
+                if app.library.count > 1 {
+                    searchField.frame(width: 190)
+                    sortPicker
+                }
+                headerButtons(compact: false)
+            }
+            stackedHeader(compact: false)
+            stackedHeader(compact: true)
+        }
+    }
+
+    private func stackedHeader(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                titleBlock
+                Spacer(minLength: 16)
+                headerButtons(compact: compact)
+            }
+            if app.library.count > 1 {
+                HStack(spacing: 10) {
+                    searchField.frame(minWidth: 140, maxWidth: .infinity)
+                    sortPicker
+                }
+            }
+        }
+    }
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Library")
+                .font(.scaled(size: 34, weight: .semibold, design: .serif))
+            // Videos and articles sit on the shelf too, so they aren't all "books".
+            Text(app.library.isEmpty ? "Your books will appear here." :
+                 "\(app.library.count) item\(app.library.count == 1 ? "" : "s")")
+                .foregroundStyle(.secondary)
+        }
+        .fixedSize()
+    }
+
+    private var sortPicker: some View {
+        Picker("Sort", selection: $sort) {
+            ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
+        .controlSize(.large)
+        .help("Sort the library")
+    }
+
+    @ViewBuilder private func headerButtons(compact: Bool) -> some View {
+        Button { app.showAddLink = true } label: {
+            Label("Add Link…", systemImage: "link").padding(.horizontal, compact ? 0 : 4)
+        }
+        .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
+        .controlSize(.large)
+        .fixedSize()
+        Button { app.presentOpenPanel() } label: {
+            Label("Open Book…", systemImage: "plus").padding(.horizontal, compact ? 0 : 4)
+        }
+        .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
+        .controlSize(.large)
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut("o")
+        .fixedSize()
+    }
+
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -202,7 +244,6 @@ struct LibraryView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .frame(width: 190)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quaternary.opacity(0.6)))
     }
 
@@ -376,4 +417,11 @@ struct BookCover: View {
             .padding(16)
         }
     }
+}
+
+/// Lets one modifier pick a label style at run time.
+private struct AnyLabelStyle: LabelStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: LabelStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }

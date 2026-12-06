@@ -56,12 +56,17 @@ struct ReaderView: View {
             .navigationTitle(reader.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
+            .toolbar(reader.isZoomed ? .hidden : .automatic, for: .navigationBar)
             #endif
         }
         #if os(macOS)
         .navigationTitle(reader.title)
         .navigationSubtitle(reader.currentChapterTitle)
         .toolbar { toolbar }
+        #endif
+        #if os(iOS)
+        // On the split view itself: the hosting controller only honours it from the root of the screen.
+        .statusBarHidden(reader.isZoomed)
         #endif
         .onReceive(NotificationCenter.default.publisher(for: Platform.didBecomeActive)) { _ in
             reader.reloadFromCloud()
@@ -70,6 +75,7 @@ struct ReaderView: View {
             reader.flush()
         }
         .onDisappear {
+            reader.setZoomed(false)
             reader.flush()
             reader.listen.stop()
             #if os(iOS)

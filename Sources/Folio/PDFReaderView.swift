@@ -39,7 +39,9 @@ final class FolioPDFView: PDFView {
     #if os(iOS)
     private var barHost: UIHostingController<SelectionBar>?
     private weak var watchedScroll: UIScrollView?
+    private weak var edgePullScroll: UIScrollView?
     private let tapDelegate = SimultaneousTapDelegate()
+    private let threeFingerDelegate = OwnsThreeFingerTap()
     private var pageDown: PageDownTap?
     /// The zoom set by the last fit-to-text, to tell whether the view is still fitted (a pinch undoes it).
     private var textFitScale: CGFloat?
@@ -67,7 +69,18 @@ final class FolioPDFView: PDFView {
         pageDown = PageDownTap(on: self) { [weak self] in self?.firstScrollView() }
         let threeFingers = UITapGestureRecognizer(target: self, action: #selector(toggleTextFit))
         threeFingers.numberOfTouchesRequired = 3
+        threeFingers.delegate = threeFingerDelegate
         addGestureRecognizer(threeFingers)
+        // Two-finger swipe turns the page, keeping a trimmed-margin zoom, so a zoomed page can be left
+        // without first scrolling to its edge.
+        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
+            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
+            swipe.direction = direction
+            swipe.numberOfTouchesRequired = 2
+            swipe.delegate = tapDelegate
+            addGestureRecognizer(swipe)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(scaleChanged), name: .PDFViewScaleChanged, object: self)
         #endif
     }
 
@@ -88,12 +101,18 @@ final class FolioPDFView: PDFView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         claimReader()
+        silenceEditingMenu()
+        DispatchQueue.main.async { [weak self] in self?.silenceEditingMenu() }
     }
     #endif
 
     func startTrackingPages() {
         NotificationCenter.default.addObserver(self, selector: #selector(pageChanged), name: .PDFViewPageChanged, object: self)
         pageChanged()
+        #if os(iOS)
+        silenceEditingMenu()
+        watchEdgePulls()
+        #endif
     }
 
     @objc private func pageChanged() {
@@ -347,13 +366,91 @@ final class FolioPDFView: PDFView {
     }
 
     #if os(iOS)
+    /// A three-finger tap fits the text to the width here, so the system's three-finger editing menu
+    /// (undo, copy, paste) must not appear on top of it. Asked of the responder chain, which passes through
+    /// this view from PDFKit's own views.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
+
+    /// iOS asks the first responder, not this view, whether to show the three-finger editing menu, and the
+    /// first responder is one of PDFKit's views inside this one. Those classes are told to say no as well.
+    /// Only PDFKit's own classes are touched, so text fields elsewhere keep the menu.
+    private func silenceEditingMenu() {
+        let pdfKit = Bundle(for: PDFView.self)
+        func visit(_ view: UIView) {
+            let cls: AnyClass = type(of: view)
+            if Bundle(for: cls) == pdfKit, !(view is PDFView) { Self.disableEditingMenu(on: cls) }
+            view.subviews.forEach(visit)
+        }
+        subviews.forEach(visit)
+    }
+
+    private static var silencedClasses = Set<ObjectIdentifier>()
+
+    private static func disableEditingMenu(on cls: AnyClass) {
+        guard silencedClasses.insert(ObjectIdentifier(cls)).inserted else { return }
+        let sel = #selector(getter: UIResponder.editingInteractionConfiguration)
+        let none: @convention(block) (AnyObject) -> Int = { _ in UIEditingInteractionConfiguration.none.rawValue }
+        let imp = imp_implementationWithBlock(none)
+        if !class_addMethod(cls, sel, imp, "q@:") { class_replaceMethod(cls, sel, imp, "q@:") }
+    }
+
+    /// Zoomed in, dragging the page well past its right edge turns to the next page, and past its left
+    /// edge to the previous one, as in Books.
+    private func watchEdgePulls() {
+        guard edgePullScroll == nil, let scroll = firstScrollView() else { return }
+        edgePullScroll = scroll
+        scroll.panGestureRecognizer.addTarget(self, action: #selector(edgePulled(_:)))
+    }
+
+    @objc private func edgePulled(_ pan: UIPanGestureRecognizer) {
+        guard pan.state == .ended, let scroll = edgePullScroll, !autoScales,
+              scaleFactor > scaleFactorForSizeToFit + 0.01 else { return }
+        let threshold: CGFloat = 70
+        let inset = scroll.adjustedContentInset
+        let maxX = scroll.contentSize.width + inset.right - scroll.bounds.width
+        if scroll.contentOffset.x > maxX + threshold {
+            turnPage(forward: true)
+        } else if scroll.contentOffset.x < -inset.left - threshold {
+            turnPage(forward: false)
+        }
+    }
+
+    @objc private func swiped(_ gesture: UISwipeGestureRecognizer) {
+        turnPage(forward: gesture.direction == .left)
+    }
+
+    @objc private func scaleChanged() {
+        reader?.setZoomed(!autoScales && scaleFactor > scaleFactorForSizeToFit + 0.01)
+    }
+
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        builder.removeSelectionMenu()
+    }
+
     var isFittedToText: Bool {
         guard let textFitScale, !autoScales else { return false }
         return abs(scaleFactor - textFitScale) < 0.001
     }
 
+    /// Turns the page. A trimmed-margin zoom is kept and lined up on the new page's text; any other zoom
+    /// (a pinch) is undone, as a double tap would, so the new page opens fitted rather than off to one side.
+    func turnPage(forward: Bool) {
+        let fitted = isFittedToText
+        if forward { goToNextPage(nil) } else { goToPreviousPage(nil) }
+        guard let page = currentPage else { return }
+        if fitted {
+            fitText(of: page)
+        } else if !autoScales || scaleFactor > scaleFactorForSizeToFit + 0.001 {
+            textFitScale = nil
+            autoScales = true
+            go(to: page)
+        }
+    }
+
     /// Three-finger tap: zoom so the page's text fills the width, margins trimmed; again to fit the page.
     @objc private func toggleTextFit() {
+        silenceEditingMenu()
         if isFittedToText {
             textFitScale = nil
             let page = currentPage
@@ -496,6 +593,17 @@ final class FolioPDFView: PDFView {
 
 #if os(iOS)
 /// Lets the highlight tap run alongside PDFKit's own gestures.
+/// The system's three-finger editing menu (undo, copy, paste) is driven by recognizers outside this view,
+/// on the window. They wait for the view's three-finger tap, which wins, so the menu never opens over a
+/// fit-to-text. Recognizers inside the view (scrolling, PDFKit's own) are left alone.
+final class OwnsThreeFingerTap: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        guard let host = gestureRecognizer.view, let view = other.view else { return false }
+        return !view.isDescendant(of: host)
+    }
+}
+
 final class SimultaneousTapDelegate: NSObject, UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }

@@ -275,6 +275,15 @@ extension UIScrollView {
     }
 }
 
+extension UIMenuBuilder {
+    /// Empties the system menu that pops up over a text selection (Copy, Look Up, Translate, Share…), so the
+    /// reader's own highlight bar is the only thing shown. Other menus, and keyboard shortcuts, are untouched.
+    func removeSelectionMenu() {
+        guard system == .context else { return }
+        replaceChildren(ofMenu: .root) { _ in [] }
+    }
+}
+
 extension UIView {
     /// The first scroll view in this view's subtree, itself included.
     func firstScrollView() -> UIScrollView? {

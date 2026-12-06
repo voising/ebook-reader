@@ -1,6 +1,16 @@
 import SwiftUI
 import WebKit
 
+#if os(iOS)
+/// The book's web view. The highlight bar replaces the system's selection menu.
+final class ReaderWebView: WKWebView {
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        builder.removeSelectionMenu()
+    }
+}
+#endif
+
 struct EPUBReaderView: PlatformViewRepresentable {
     let reader: ReaderModel
     let chapterIndex: Int
@@ -16,7 +26,11 @@ struct EPUBReaderView: PlatformViewRepresentable {
         #endif
         config.userContentController.add(WeakMessageHandler(context.coordinator), name: "folio")
         context.coordinator.installScripts(on: config.userContentController)
+        #if os(iOS)
+        let webView = ReaderWebView(frame: .zero, configuration: config)
+        #else
         let webView = WKWebView(frame: .zero, configuration: config)
+        #endif
         webView.isInspectable = true
         webView.makeTransparent()
         webView.underPageBackgroundColor = theme.theme.background
@@ -24,6 +38,10 @@ struct EPUBReaderView: PlatformViewRepresentable {
         context.coordinator.webView = webView
         #if os(iOS)
         context.coordinator.pageDown = PageDownTap(on: webView) { [weak webView] in webView?.scrollView }
+        context.coordinator.zoomWatch = webView.scrollView.observe(\.zoomScale) { [weak reader] scroll, _ in
+            let zoomed = scroll.zoomScale > scroll.minimumZoomScale + 0.01
+            MainActor.assumeIsolated { reader?.setZoomed(zoomed) }
+        }
         #endif
         reader.webView = webView
         context.coordinator.load(chapterIndex, token: anchorToken)
@@ -59,6 +77,7 @@ struct EPUBReaderView: PlatformViewRepresentable {
         var isFirstLoad = true
         #if os(iOS)
         var pageDown: PageDownTap?
+        var zoomWatch: NSKeyValueObservation?
         #endif
 
         init(reader: ReaderModel, theme: ThemeSnapshot) {

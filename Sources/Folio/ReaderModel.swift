@@ -105,6 +105,14 @@ final class ReaderModel {
     private(set) var saveBlocked = false
     /// The word whose definition card is showing.
     var lookup: WordLookup?
+    /// True while the page is pinched (or fitted) past its normal size; the iPhone/iPad bar hides meanwhile.
+    private(set) var isZoomed = false
+
+    /// Called by the page views as their zoom changes; the bar slides away while zoomed in.
+    func setZoomed(_ zoomed: Bool) {
+        guard zoomed != isZoomed else { return }
+        withAnimation(.snappy(duration: 0.3)) { isZoomed = zoomed }
+    }
 
     @ObservationIgnored weak var webView: WKWebView?
     @ObservationIgnored weak var pdfView: FolioPDFView?
@@ -245,10 +253,7 @@ final class ReaderModel {
             return
         }
         if let pdfView, pdf != nil {
-            // Keep the trimmed-margin zoom lined up on the next page's text.
-            let fitted = pdfView.isFittedToText
-            pdfView.goToNextPage(nil)
-            if fitted, let page = pdfView.currentPage { pdfView.fitText(of: page) }
+            pdfView.turnPage(forward: true)
             return
         }
         guard let webView else { return }
@@ -269,11 +274,19 @@ final class ReaderModel {
     #endif
 
     func next() {
-        if epub != nil { goToChapter(chapterIndex + 1) } else { pdfView?.goToNextPage(nil) }
+        if epub != nil { goToChapter(chapterIndex + 1) } else { turnPDFPage(forward: true) }
     }
 
     func previous() {
-        if epub != nil { goToChapter(chapterIndex - 1) } else { pdfView?.goToPreviousPage(nil) }
+        if epub != nil { goToChapter(chapterIndex - 1) } else { turnPDFPage(forward: false) }
+    }
+
+    private func turnPDFPage(forward: Bool) {
+        #if os(iOS)
+        pdfView?.turnPage(forward: forward)
+        #else
+        if forward { pdfView?.goToNextPage(nil) } else { pdfView?.goToPreviousPage(nil) }
+        #endif
     }
 
     var canGoNext: Bool { epub != nil ? chapterIndex < chapterCount - 1 : pageIndex < chapterCount - 1 }
