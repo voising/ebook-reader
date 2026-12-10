@@ -63,7 +63,7 @@ struct ListenError: LocalizedError {
 enum Secrets {
     private static let item: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "com.voz.folio",
+        kSecAttrService as String: "com.railssquad.folio",
         kSecAttrAccount as String: "openai-api-key",
     ]
 

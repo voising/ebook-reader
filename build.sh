@@ -2,7 +2,7 @@
 # Builds Folio.app (Mac) into ./build. Usage: ./build.sh [--adhoc] [--install] [--run]
 #
 # Default: the signed build from Folio.xcodeproj. It has the iCloud entitlement, so it shares its
-#          data and books with the iPad app through the iCloud.com.voz.folio container.
+#          data and books with the iPad app through the iCloud.com.railssquad.folio container.
 # --adhoc: a quick unsigned build from Package.swift. No iCloud container: it keeps its data in the
 #          "Folio" folder of iCloud Drive and does not sync with the iPad.
 #

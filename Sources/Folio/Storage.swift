@@ -14,7 +14,7 @@ protocol CloudMergeable {
 /// - The ad-hoc `build.sh` Mac build has no container and keeps using a folder in iCloud Drive.
 /// - With no iCloud at all, everything stays on this device.
 enum CloudStore {
-    static let containerID = "iCloud.com.voz.folio"
+    static let containerID = "iCloud.com.railssquad.folio"
 
     enum Backing { case container, driveFolder, local }
 
