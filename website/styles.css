@@ -444,3 +444,22 @@ mark { color: inherit; padding: 1px 0; border-radius: 2px; }
   .faq p { padding-right: 0; }
   .footer-row { flex-wrap: wrap; }
 }
+
+/* Demo video: a link in the hero opens it in a lightbox over a dimmed page */
+.link-play { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; text-decoration: none; }
+.link-play .play { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); transition: transform 300ms var(--ease), border-color 200ms; }
+.link-play .play svg { width: 13px; height: 13px; fill: var(--ink); margin-left: 2px; }
+.link-play .dur { color: var(--muted); font-family: var(--mono); font-size: 12.5px; }
+.link-play:hover .play { transform: scale(1.08); border-color: var(--ink); }
+
+.lightbox { width: min(1100px, 92vw); max-width: none; max-height: none; padding: 0; border: 0; border-radius: var(--radius); background: #000; overflow: visible; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.lightbox::backdrop { background: rgba(17,17,17,.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.lightbox video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 86vh; border-radius: var(--radius); background: #000; }
+.lightbox-close { position: absolute; top: -44px; right: 0; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); cursor: pointer; transition: background 200ms; }
+.lightbox-close:hover { background: rgba(255,255,255,.28); }
+.lightbox-close svg { width: 16px; height: 16px; stroke: #fff; stroke-width: 2; fill: none; stroke-linecap: round; }
+.lightbox[open] { animation: lightbox-in 400ms var(--ease); }
+.lightbox[open]::backdrop { animation: fade-in 300ms ease; }
+@keyframes lightbox-in { from { opacity: 0; transform: scale(.96); } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lightbox[open], .lightbox[open]::backdrop { animation: none; } }
