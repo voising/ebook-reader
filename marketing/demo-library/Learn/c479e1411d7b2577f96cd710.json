@@ -1,0 +1,289 @@
+{
+  "author": "Lewis Carroll",
+  "bookID": "c479e1411d7b2577f96cd710",
+  "cards": [
+    {
+      "back": "Not because it talks, which seemed quite natural at the time, but because it takes a watch out of its waistcoat-pocket. Burning with curiosity, she follows it.",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "due": "2026-12-06T04:00:00Z",
+      "ease": 2.5,
+      "front": "Why does Alice run after the White Rabbit?",
+      "id": "demo-card-1",
+      "interval": 1,
+      "lapses": 0,
+      "lastReviewed": "2026-12-05T04:00:00Z",
+      "quote": "burning with curiosity, she ran across the field after it",
+      "reps": 1,
+      "sectionKey": "c0",
+      "sectionTitle": "Down the Rabbit-Hole"
+    },
+    {
+      "back": "A tiny golden key. It opens a little door only fifteen inches high, far too small for her to go through.",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "due": "2026-12-06T06:00:00Z",
+      "ease": 2.5,
+      "front": "What does Alice find on the glass table, and why can't she use it at first?",
+      "id": "demo-card-2",
+      "interval": 1,
+      "lapses": 0,
+      "lastReviewed": "2026-12-05T06:00:00Z",
+      "quote": "there was nothing on it except a tiny golden key",
+      "reps": 1,
+      "sectionKey": "c0",
+      "sectionTitle": "Down the Rabbit-Hole"
+    },
+    {
+      "back": "Whether it is marked ‘poison’: she has read stories of children who came to harm because they forgot simple rules.",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "due": "2026-12-06T07:00:00Z",
+      "ease": 2.5,
+      "front": "What does Alice check before drinking from the bottle?",
+      "id": "demo-card-3",
+      "interval": 3,
+      "lapses": 0,
+      "lastReviewed": "2026-12-03T07:00:00Z",
+      "quote": "see whether it’s marked ‘poison’ or not",
+      "reps": 2,
+      "sectionKey": "c0",
+      "sectionTitle": "Down the Rabbit-Hole"
+    },
+    {
+      "back": "The Antipodes, the people on the far side of the Earth who she imagines walk with their heads downward.",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "due": "2026-12-06T08:00:00Z",
+      "ease": 2.5,
+      "front": "What does Alice mean by “the Antipathies”?",
+      "id": "demo-card-4",
+      "interval": 0,
+      "lapses": 0,
+      "quote": "The Antipathies, I think",
+      "reps": 0,
+      "sectionKey": "c0",
+      "sectionTitle": "Down the Rabbit-Hole"
+    },
+    {
+      "back": "She generally gave herself very good advice, though she very seldom followed it, and sometimes scolded herself to the point of tears.",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "due": "2026-12-06T08:30:00Z",
+      "ease": 2.5,
+      "front": "How does the narrator describe Alice's habit of advising herself?",
+      "id": "demo-card-5",
+      "interval": 0,
+      "lapses": 0,
+      "quote": "She generally gave herself very good advice",
+      "reps": 0,
+      "sectionKey": "c0",
+      "sectionTitle": "Down the Rabbit-Hole"
+    },
+    {
+      "back": "So many out-of-the-way things have happened that Alice has begun to think very few things are really impossible.",
+      "createdAt": "2026-12-02T09:00:00Z",
+      "due": "2026-12-08T09:00:00Z",
+      "ease": 2.5,
+      "front": "How does the chapter prepare the reader for the nonsense to come?",
+      "id": "demo-card-6",
+      "interval": 3,
+      "lapses": 0,
+      "lastReviewed": "2026-12-05T09:00:00Z",
+      "quote": "very few things indeed were really impossible",
+      "reps": 2,
+      "sectionKey": "c0",
+      "sectionTitle": "Down the Rabbit-Hole"
+    }
+  ],
+  "chat": {
+    "contextKey": "c0",
+    "messages": [
+      {
+        "role": "note",
+        "text": "Down the Rabbit-Hole"
+      },
+      {
+        "role": "user",
+        "text": "Why does Alice follow the Rabbit at all?"
+      },
+      {
+        "role": "assistant",
+        "text": "Not because a talking rabbit is strange: the chapter says it seemed “quite natural” at the time. What sets her off is the watch. When the Rabbit takes “a watch out of its waistcoat-pocket”, she realises she has never seen a rabbit with either, and, “burning with curiosity”, she runs after it.\n\nThat curiosity drives the whole chapter. She jumps in “never once considering how in the world she was to get out again”, and Wonderland keeps rewarding the impulse."
+      }
+    ],
+    "mode": "companion"
+  },
+  "maps": {
+    "c0": {
+      "createdAt": "2026-12-06T08:34:00Z",
+      "edges": [
+        {
+          "from": "n1",
+          "label": "starts out in",
+          "to": "n2"
+        },
+        {
+          "from": "n3",
+          "label": "sparks",
+          "to": "n4"
+        },
+        {
+          "from": "n1",
+          "label": "is driven by",
+          "to": "n4"
+        },
+        {
+          "from": "n4",
+          "label": "leads into",
+          "to": "n5"
+        },
+        {
+          "from": "n5",
+          "label": "becomes",
+          "to": "n6"
+        },
+        {
+          "from": "n6",
+          "label": "gives time to miss",
+          "to": "n7"
+        },
+        {
+          "from": "n6",
+          "label": "prompts",
+          "to": "n8"
+        },
+        {
+          "from": "n9",
+          "label": "needs",
+          "to": "n11"
+        },
+        {
+          "from": "n10",
+          "label": "causes",
+          "to": "n11"
+        },
+        {
+          "from": "n11",
+          "label": "convinces her that",
+          "to": "n12"
+        },
+        {
+          "from": "n12",
+          "label": "changes",
+          "to": "n1"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "n1",
+          "kind": "person",
+          "label": "Alice",
+          "quote": "Alice was beginning to get very tired",
+          "summary": "A bored, imaginative girl whose curiosity carries the whole chapter."
+        },
+        {
+          "id": "n2",
+          "kind": "concept",
+          "label": "Boredom",
+          "quote": "tired of sitting by her sister on the bank",
+          "summary": "Alice is sleepy and has nothing to do; her sister's book has no pictures or conversations."
+        },
+        {
+          "id": "n3",
+          "kind": "person",
+          "label": "White Rabbit",
+          "quote": "a White Rabbit with pink eyes ran close by her",
+          "summary": "A rabbit with pink eyes, a waistcoat and a watch, worried about being late."
+        },
+        {
+          "id": "n4",
+          "kind": "concept",
+          "label": "Curiosity",
+          "quote": "burning with curiosity, she ran across the field after it",
+          "summary": "What makes Alice act: she follows the Rabbit without a thought for the way back."
+        },
+        {
+          "id": "n5",
+          "kind": "example",
+          "label": "The rabbit-hole",
+          "quote": "pop down a large rabbit-hole under the hedge",
+          "summary": "The way into Wonderland: a tunnel that suddenly drops into a deep well."
+        },
+        {
+          "id": "n6",
+          "kind": "example",
+          "label": "The slow fall",
+          "quote": "or she fell very slowly",
+          "summary": "The fall is so long that Alice has time to look around, talk and nearly fall asleep."
+        },
+        {
+          "id": "n7",
+          "kind": "person",
+          "label": "Dinah",
+          "quote": "Dinah’ll miss me very much to-night",
+          "summary": "Alice's cat, whom she misses and talks about as she falls."
+        },
+        {
+          "id": "n8",
+          "kind": "concept",
+          "label": "Half-learnt lessons",
+          "quote": "I wonder what Latitude or Longitude I’ve got to",
+          "summary": "Alice recites school facts she only half understands, like latitude and the Antipathies."
+        },
+        {
+          "id": "n9",
+          "kind": "example",
+          "label": "Golden key",
+          "quote": "there was nothing on it except a tiny golden key",
+          "summary": "A tiny key on a glass table that opens a door only fifteen inches high."
+        },
+        {
+          "id": "n10",
+          "kind": "example",
+          "label": "DRINK ME",
+          "quote": "with the words “DRINK ME,” beautifully printed",
+          "summary": "A bottle Alice drinks from only after checking it isn't marked poison."
+        },
+        {
+          "id": "n11",
+          "kind": "concept",
+          "label": "Changing size",
+          "quote": "she was now only ten inches high",
+          "summary": "Drinking shrinks Alice to ten inches; the cake is meant to make her grow."
+        },
+        {
+          "id": "n12",
+          "kind": "claim",
+          "label": "Nothing is impossible",
+          "quote": "very few things indeed were really impossible",
+          "summary": "After so many odd events, Alice stops expecting the world to make ordinary sense."
+        }
+      ],
+      "title": "Down the Rabbit-Hole"
+    }
+  },
+  "primers": {
+    "c0": {
+      "createdAt": "2026-12-06T08:28:00Z",
+      "overview": "The opening chapter takes Alice from a dull afternoon on a riverbank into Wonderland. It sets up the book's two engines: her curiosity, and a world whose rules keep changing under her.",
+      "prerequisites": [],
+      "questions": [
+        "What makes Alice follow the White Rabbit, when a talking rabbit doesn't surprise her?",
+        "How does Alice use what she learnt at school while she falls, and how well does it serve her?",
+        "Why does the chapter keep making Alice the wrong size for where she wants to go?"
+      ],
+      "terms": [
+        {
+          "meaning": "Alice's slip for the Antipodes, the far side of the Earth.",
+          "term": "Antipathies"
+        },
+        {
+          "meaning": "The two coordinates that fix a place on the globe; Alice only likes the sound of them.",
+          "term": "Latitude and Longitude"
+        },
+        {
+          "meaning": "A sleeveless garment worn under a jacket, the Rabbit's surprising piece of clothing.",
+          "term": "Waistcoat"
+        }
+      ]
+    }
+  },
+  "title": "Alice’s Adventures in Wonderland",
+  "updatedAt": "2026-12-06T08:40:00Z"
+}

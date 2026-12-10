@@ -1,0 +1,65 @@
+{
+  "author": "Lewis Carroll",
+  "bookID": "c479e1411d7b2577f96cd710",
+  "highlights": [
+    {
+      "chapterHref": "OEBPS/ch1.xhtml",
+      "chapterTitle": "Down the Rabbit-Hole",
+      "color": "yellow",
+      "createdAt": "2026-12-06T08:30:00Z",
+      "end": 324,
+      "id": "demo-hl-use",
+      "start": 241,
+      "text": "“and what is the use of a book,” thought Alice “without pictures or conversations?”"
+    },
+    {
+      "chapterHref": "OEBPS/ch1.xhtml",
+      "chapterTitle": "Down the Rabbit-Hole",
+      "color": "yellow",
+      "createdAt": "2026-12-06T08:30:30Z",
+      "end": 596,
+      "id": "demo-hl-rabbit",
+      "start": 569,
+      "text": "White Rabbit with pink eyes"
+    },
+    {
+      "chapterHref": "OEBPS/ch1.xhtml",
+      "chapterTitle": "Down the Rabbit-Hole",
+      "color": "green",
+      "createdAt": "2026-12-06T08:31:00Z",
+      "end": 1258,
+      "id": "demo-hl-curiosity",
+      "start": 1201,
+      "text": "burning with curiosity, she ran across the field after it"
+    },
+    {
+      "chapterHref": "OEBPS/ch1.xhtml",
+      "chapterTitle": "Down the Rabbit-Hole",
+      "color": "yellow",
+      "createdAt": "2026-12-06T08:32:00Z",
+      "end": 1457,
+      "id": "demo-hl-never",
+      "start": 1393,
+      "text": "never once considering how in the world she was to get out again"
+    },
+    {
+      "chapterHref": "OEBPS/ch1.xhtml",
+      "chapterTitle": "Down the Rabbit-Hole",
+      "color": "blue",
+      "createdAt": "2026-12-06T08:33:00Z",
+      "end": 9926,
+      "id": "demo-hl-advice",
+      "start": 9845,
+      "text": "She generally gave herself very good advice, (though she very seldom followed it)"
+    }
+  ],
+  "kind": "epub",
+  "lastReadAt": "2026-12-06T08:40:00Z",
+  "position": {
+    "chapter": 0,
+    "fraction": 0
+  },
+  "progress": 0.24,
+  "title": "Alice’s Adventures in Wonderland",
+  "updatedAt": "2026-12-06T08:40:00Z"
+}

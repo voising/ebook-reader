@@ -1,0 +1,104 @@
+{
+  "words" : [
+    {
+      "addedAt" : "2026-12-06T08:45:00Z",
+      "bookID" : "c479e1411d7b2577f96cd710",
+      "context" : "There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.",
+      "definition" : "A sleeveless garment worn over a shirt and under a jacket; a vest.",
+      "example" : "He tucked the ticket into his waistcoat.",
+      "id" : "demo-word-1",
+      "language" : "en-US",
+      "partOfSpeech" : "noun",
+      "review" : {
+        "back" : "(noun) A sleeveless garment worn over a shirt and under a jacket; a vest.\n\ne.g. He tucked the ticket into his waistcoat.",
+        "createdAt" : "2026-12-06T15:57:17Z",
+        "due" : "2026-12-06T15:57:17Z",
+        "ease" : 2.5,
+        "front" : "waistcoat",
+        "id" : "demo-word-1",
+        "interval" : 0,
+        "lapses" : 0,
+        "quote" : "There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.",
+        "reps" : 0,
+        "sectionTitle" : "Alice’s Adventures in Wonderland · Down the Rabbit-Hole"
+      },
+      "source" : "Alice’s Adventures in Wonderland · Down the Rabbit-Hole",
+      "word" : "waistcoat"
+    },
+    {
+      "addedAt" : "2026-12-06T08:48:00Z",
+      "bookID" : "c479e1411d7b2577f96cd710",
+      "context" : "She took down a jar from one of the shelves as she passed; it was labelled “ORANGE MARMALADE”, but to her great disappointment it was empty: she did not like to drop the jar for fear of killing somebody underneath, so managed to put it into one of the cupboards as she fell past it.",
+      "definition" : "A preserve made from citrus fruit, especially bitter oranges, with the peel cut into it.",
+      "example" : "She spread marmalade on her toast.",
+      "id" : "demo-word-2",
+      "language" : "en-US",
+      "partOfSpeech" : "noun",
+      "review" : {
+        "back" : "(noun) A preserve made from citrus fruit, especially bitter oranges, with the peel cut into it.\n\ne.g. She spread marmalade on her toast.",
+        "createdAt" : "2026-12-06T15:57:17Z",
+        "due" : "2026-12-06T15:57:17Z",
+        "ease" : 2.5,
+        "front" : "marmalade",
+        "id" : "demo-word-2",
+        "interval" : 0,
+        "lapses" : 0,
+        "quote" : "She took down a jar from one of the shelves as she passed; it was labelled “ORANGE MARMALADE”, but to her great disappointment it was empty: she did not like to drop the jar for fear of killing somebody underneath, so managed to put it into one of the cupboards as she fell past it.",
+        "reps" : 0,
+        "sectionTitle" : "Alice’s Adventures in Wonderland · Down the Rabbit-Hole"
+      },
+      "source" : "Alice’s Adventures in Wonderland · Down the Rabbit-Hole",
+      "word" : "marmalade"
+    },
+    {
+      "addedAt" : "2026-12-03T09:00:00Z",
+      "bookID" : "19f1f6f0e9c6a772a7925554",
+      "context" : "From the fame and memory of him that begot me I have learned both shamefastness and manlike behaviour.",
+      "definition" : "An old word for modesty: a becoming shyness or restraint.",
+      "example" : "His shamefastness kept him from boasting.",
+      "id" : "demo-word-3",
+      "language" : "en-US",
+      "partOfSpeech" : "noun",
+      "review" : {
+        "back" : "(noun) An old word for modesty: a becoming shyness or restraint.\n\ne.g. His shamefastness kept him from boasting.",
+        "createdAt" : "2026-12-06T15:57:17Z",
+        "due" : "2026-12-06T15:57:17Z",
+        "ease" : 2.5,
+        "front" : "shamefastness",
+        "id" : "demo-word-3",
+        "interval" : 0,
+        "lapses" : 0,
+        "quote" : "From the fame and memory of him that begot me I have learned both shamefastness and manlike behaviour.",
+        "reps" : 0,
+        "sectionTitle" : "Meditations · The First Book"
+      },
+      "source" : "Meditations · The First Book",
+      "word" : "shamefastness"
+    },
+    {
+      "addedAt" : "2026-12-05T09:00:00Z",
+      "bookID" : "6a3fbd55127e192a2e9b23c4",
+      "context" : "The next year I did better still, for I spaded up all the land which I required, about a third of an acre, and I learned from the experience of both years, not being in the least awed by many celebrated works on husbandry, Arthur Young among the rest, that if one would live simply and eat only the crop which he raised, and raise no more than he ate, and not exchange it for an insufficient quantity of more luxurious and expensive things, he would need to cultivate only a few rods of ground, and that it would be cheaper to spade up that than to use oxen to plough it, and to select a fresh spot from time to time than to manure the old, and he could do all his necessary farm work as it were with his left hand at odd hours in the summer; and thus he would not be tied to an ox, or horse, or cow, or pig, as at present.",
+      "definition" : "The care and cultivation of crops and animals; farming.",
+      "example" : "The village lived by husbandry.",
+      "id" : "demo-word-4",
+      "language" : "en-US",
+      "partOfSpeech" : "noun",
+      "review" : {
+        "back" : "(noun) The care and cultivation of crops and animals; farming.\n\ne.g. The village lived by husbandry.",
+        "createdAt" : "2026-12-06T15:57:17Z",
+        "due" : "2026-12-06T15:57:17Z",
+        "ease" : 2.5,
+        "front" : "husbandry",
+        "id" : "demo-word-4",
+        "interval" : 0,
+        "lapses" : 0,
+        "quote" : "The next year I did better still, for I spaded up all the land which I required, about a third of an acre, and I learned from the experience of both years, not being in the least awed by many celebrated works on husbandry, Arthur Young among the rest, that if one would live simply and eat only the crop which he raised, and raise no more than he ate, and not exchange it for an insufficient quantity of more luxurious and expensive things, he would need to cultivate only a few rods of ground, and that it would be cheaper to spade up that than to use oxen to plough it, and to select a fresh spot from time to time than to manure the old, and he could do all his necessary farm work as it were with his left hand at odd hours in the summer; and thus he would not be tied to an ox, or horse, or cow, or pig, as at present.",
+        "reps" : 0,
+        "sectionTitle" : "Walden · Economy"
+      },
+      "source" : "Walden · Economy",
+      "word" : "husbandry"
+    }
+  ]
+}
