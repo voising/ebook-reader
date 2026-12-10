@@ -47,10 +47,11 @@ struct ReaderView: View {
                 footer
             }
             .background(Color(platform: theme.theme.background))
-            .inspector(isPresented: Platform.hasClaude ? $reader.showChat : .constant(false)) {
-                ChatView(chat: reader.chat, chrome: .reader(reader))
-                    .inspectorColumnWidth(min: 300, ideal: 370, max: 560)
-            }
+            #if os(macOS)
+            .toolbar { toolbar }
+            #else
+            .inspector(isPresented: Platform.hasClaude ? $reader.showChat : .constant(false)) { chatPanel }
+            #endif
             #if os(iOS)
             // On iPad the bar belongs to the detail column, so its title and buttons are attached here.
             .navigationTitle(reader.title)
@@ -60,9 +61,13 @@ struct ReaderView: View {
             #endif
         }
         #if os(macOS)
+        // On the split view rather than the detail column: a full-height inspector gets its own toolbar section,
+        // so the reader's buttons stop at the chat panel's edge instead of running across it.
+        .inspector(isPresented: Platform.hasClaude ? $reader.showChat : .constant(false)) {
+            chatPanel.toolbar { ToolbarItem(placement: .primaryAction) { chatToggle } }
+        }
         .navigationTitle(reader.title)
         .navigationSubtitle(reader.currentChapterTitle)
-        .toolbar { toolbar }
         #endif
         #if os(iOS)
         // On the split view itself: the hosting controller only honours it from the root of the screen.
@@ -172,6 +177,18 @@ struct ReaderView: View {
     private static let leading = ToolbarItemPlacement.topBarLeading
     #endif
 
+    private var chatPanel: some View {
+        ChatView(chat: reader.chat, chrome: .reader(reader))
+            .inspectorColumnWidth(min: 300, ideal: 370, max: 560)
+    }
+
+    private var chatToggle: some View {
+        Button { withAnimation { reader.showChat.toggle() } } label: {
+            Label("Ask \(AI.name)", systemImage: reader.showChat ? "bubble.right.fill" : "bubble.right")
+        }
+        .help("Toggle \(AI.name) chat (⌥⌘C)")
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: Self.leading) {
             Button { app.closeBook() } label: { Label("Library", systemImage: "books.vertical") }
@@ -231,12 +248,11 @@ struct ReaderView: View {
                 .popover(isPresented: $showAppearance, arrowEdge: .bottom) {
                     AppearancePopover(settings: settings, isPDF: reader.kind == .pdf)
                 }
-            if Platform.hasClaude {
-                Button { withAnimation { reader.showChat.toggle() } } label: {
-                    Label("Ask Claude", systemImage: reader.showChat ? "bubble.right.fill" : "bubble.right")
-                }
-                .help("Toggle Claude chat (⌥⌘C)")
-            }
+            #if os(macOS)
+            if Platform.hasClaude && !reader.showChat { chatToggle }
+            #else
+            if Platform.hasClaude { chatToggle }
+            #endif
         }
     }
 }
@@ -320,7 +336,7 @@ struct SidebarView: View {
                             .onTapGesture { reader.reveal(h) }
                             .contextMenu {
                                 Button("Go to Highlight") { reader.reveal(h) }
-                                Button("Ask Claude About This") { reader.ask(about: h.text) }
+                                Button("Ask \(AI.name) About This") { reader.ask(about: h.text) }
                                 Button("Add to Note") { reader.appendToNote(h) }
                                 Button("Make Flashcard") { reader.makeCard(from: h) }
                                 Button("Copy") {

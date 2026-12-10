@@ -53,6 +53,9 @@ final class StudyHub {
             case .unreadable: libraryWritable = false
             }
         }
+        #if DEBUG
+        DemoLaunch.startReviewIfAsked(self)
+        #endif
     }
 
     private func saveLibrary() {
@@ -540,7 +543,7 @@ struct AskHubView: View {
                 title: "Ask Your Library",
                 subtitle: "\(app.library.count) source\(app.library.count == 1 ? "" : "s")",
                 emptyTitle: "Ask across everything you've read.",
-                emptyDetail: "Claude searches the full text of every book and video in your library, plus your notes and highlights, and tells you where each point comes from.",
+                emptyDetail: "\(AI.name) searches the full text of every book and video in your library, plus your notes and highlights, and tells you where each point comes from.",
                 placeholder: "Ask your library…",
                 suggestions: ["What themes come up across my library?", "Which ideas in my highlights contradict each other?",
                               "What should I re-read, based on my notes and highlights?"],
@@ -588,7 +591,7 @@ struct MapHubView: View {
                                 hub.findLinks()
                             }
                             .disabled(hub.isLinking || hub.mappedSourceCount < 2)
-                            .help(hub.mappedSourceCount < 2 ? "Map sections in at least two sources first" : "Ask Claude to link ideas between sources")
+                            .help(hub.mappedSourceCount < 2 ? "Map sections in at least two sources first" : "Ask \(AI.name) to link ideas between sources")
                         }
                         .controlSize(.small)
                         .padding(10)
@@ -642,7 +645,7 @@ struct MapHubView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack {
-                Text("\(nodes.count) concepts from \(hub.mappedSourceCount) source\(hub.mappedSourceCount == 1 ? "" : "s") · dashed lines are connections Claude found between sources")
+                Text("\(nodes.count) concepts from \(hub.mappedSourceCount) source\(hub.mappedSourceCount == 1 ? "" : "s") · dashed lines are connections \(AI.name) found between sources")
                     .font(.scaled(size: 11.5)).foregroundStyle(.secondary)
                 Spacer()
                 if let error = hub.linkError {

@@ -17,6 +17,10 @@ struct FolioApp: App {
         }
         .defaultSize(width: 1320, height: 860)
         .commands { menus }
+
+        Settings {
+            AssistantSettingsView()
+        }
         #else
         WindowGroup {
             RootView()
@@ -79,17 +83,17 @@ struct FolioApp: App {
                 Button("Highlight Selection") { app.reader?.highlightSelection(.yellow) }
                     .keyboardShortcut("h", modifiers: [.command, .shift])
                     .disabled(app.reader == nil)
-                Button("Ask Claude About Selection") { app.reader?.askAboutSelection() }
+                Button("Ask \(AI.name) About Selection") { app.reader?.askAboutSelection() }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
                     .disabled(app.reader == nil)
                 Divider()
-                Button("Ask Claude…") {
+                Button("Ask \(AI.name)…") {
                     app.reader?.showChat = true
                     app.reader?.chat.focusToken += 1
                 }
                 .keyboardShortcut("j", modifiers: .command)
                 .disabled(app.reader == nil)
-                Button("Toggle Claude Chat") { withAnimation { app.reader?.showChat.toggle() } }
+                Button("Toggle \(AI.name) Chat") { withAnimation { app.reader?.showChat.toggle() } }
                     .keyboardShortcut("c", modifiers: [.command, .option])
                     .disabled(app.reader == nil)
                 Button("Show Highlights") { app.reader?.showSidebar(.highlights) }
@@ -120,6 +124,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// "+" is a shifted key on most layouts, so plain ⌘= also zooms in (the menu item covers ⌘⇧=).
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        MainActor.assumeIsolated { DemoLaunch.sizeWindow() }
+        #endif
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
                   event.charactersIgnoringModifiers == "=" else { return event }
@@ -196,6 +203,7 @@ struct RootView: View {
         }
         .animation(.easeOut(duration: 0.2), value: app.undoOffer?.id)
         .task {
+            ReadingLog.shared.start()
             // `-addLink <url>` on the command line imports an article and opens it.
             if let link = UserDefaults.standard.string(forKey: "addLink"),
                let url = try? await Articles.importArticle(link, status: { _ in }) {

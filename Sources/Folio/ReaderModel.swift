@@ -95,7 +95,11 @@ final class ReaderModel {
     var pageIndex = 0
     var pendingAnchor: ReaderAnchor?
     var anchorToken = 0
+    #if DEBUG
+    var showChat = DemoLaunch.showsChat ?? Platform.hasClaude
+    #else
     var showChat = Platform.hasClaude
+    #endif
     var sidebarTab: SidebarTab = .contents
     /// Bumped to bring the sidebar on screen when it is collapsed.
     var sidebarToken = 0

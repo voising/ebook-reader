@@ -273,7 +273,7 @@ struct LibraryView: View {
                 .foregroundStyle(.tertiary)
             Text("Drop an EPUB or PDF here")
                 .font(.scaled(size: 20, weight: .medium, design: .serif))
-            Text("Add books or YouTube videos. Claude maps the ideas, quizzes you, and brings back what you're about to forget.")
+            Text("Add books or YouTube videos. \(AI.name) maps the ideas, quizzes you, and brings back what you're about to forget.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 380)

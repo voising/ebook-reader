@@ -62,6 +62,35 @@ enum ReaderWidth: String, CaseIterable, Identifiable {
     }
 }
 
+/// Which command-line assistant answers questions and generates study material on the Mac.
+enum AIProvider: String, CaseIterable, Identifiable, Sendable {
+    case claude, codex
+
+    var id: String { rawValue }
+    /// Name used in the interface: "Ask Claude", "Ask Codex".
+    var name: String { self == .claude ? "Claude" : "Codex" }
+    /// Name of the product the user installs.
+    var product: String { self == .claude ? "Claude Code" : "Codex" }
+    /// The command Folio runs.
+    var command: String { rawValue }
+    var installHint: String {
+        switch self {
+        case .claude: "Install Claude Code (https://claude.com/claude-code) and make sure it's on your PATH."
+        case .codex: "Install the Codex CLI (npm install -g @openai/codex), sign in with `codex login`, and make sure it's on your PATH."
+        }
+    }
+
+    /// The saved choice; safe to read from any thread.
+    static var current: AIProvider {
+        AIProvider(rawValue: UserDefaults.standard.string(forKey: "aiProvider") ?? "") ?? .claude
+    }
+}
+
+/// Shorthand for the assistant's name in interface strings.
+enum AI {
+    static var name: String { AIProvider.current.name }
+}
+
 @Observable @MainActor
 final class ReaderSettings {
     static let shared = ReaderSettings()
@@ -74,6 +103,8 @@ final class ReaderSettings {
     var lineHeight: Double { didSet { defaults.set(lineHeight, forKey: "lineHeight") } }
     /// iPad: a nod of the head turns the page while head-tracking headphones are on.
     var nodToTurn: Bool { didSet { defaults.set(nodToTurn, forKey: "nodToTurn") } }
+    /// Mac: which assistant CLI to run.
+    var aiProvider: AIProvider { didSet { defaults.set(aiProvider.rawValue, forKey: "aiProvider") } }
 
     private init() {
         theme = ReaderTheme(rawValue: defaults.string(forKey: "theme") ?? "") ?? .auto
@@ -82,6 +113,7 @@ final class ReaderSettings {
         fontSize = defaults.object(forKey: "fontSize") as? Double ?? 19
         lineHeight = defaults.object(forKey: "lineHeight") as? Double ?? 1.65
         nodToTurn = defaults.object(forKey: "nodToTurn") as? Bool ?? true
+        aiProvider = AIProvider.current
     }
 
     func snapshot(_ scheme: ColorScheme) -> ThemeSnapshot {
@@ -106,3 +138,36 @@ struct ThemeSnapshot: Equatable {
     let vars: [String: String]
     let theme: ReaderTheme
 }
+
+#if os(macOS)
+/// Folio › Settings: which assistant runs on this Mac.
+struct AssistantSettingsView: View {
+    @State private var settings = ReaderSettings.shared
+
+    var body: some View {
+        Form {
+            Picker("Assistant", selection: $settings.aiProvider) {
+                ForEach(AIProvider.allCases) { p in
+                    Text(p.product).tag(p)
+                }
+            }
+            .pickerStyle(.radioGroup)
+
+            let found = ClaudeCLI.executable(settings.aiProvider)
+            Label(found.map { "Uses `\($0.path)`" } ?? "`\(settings.aiProvider.command)` not found. \(settings.aiProvider.installHint)",
+                  systemImage: found == nil ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(found == nil ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("\(settings.aiProvider.name) answers questions in the reader and the library, and makes maps, primers, flashcards and definitions. It runs with your own \(settings.aiProvider.product) account, reading only what Folio sends it.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .formStyle(.grouped)
+        .frame(width: 460)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+#endif

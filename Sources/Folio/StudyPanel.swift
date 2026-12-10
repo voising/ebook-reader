@@ -185,7 +185,7 @@ private struct PrimerTab: View {
             }
         } else {
             GeneratePrompt(icon: "signpost.right", title: "Read with a purpose",
-                           detail: "Before you start, Claude sets up what this section is about, the questions to read for, and what it assumes you already know.",
+                           detail: "Before you start, \(AI.name) sets up what this section is about, the questions to read for, and what it assumes you already know.",
                            action: "Prepare Me for This Section", busyLabel: "Reading ahead…",
                            isBusy: study.isBusy(.primer), error: study.errors[.primer],
                            run: { study.generatePrimer() }, cancel: { study.cancel(.primer) })
@@ -231,7 +231,7 @@ private struct MapTab: View {
             }
         } else {
             GeneratePrompt(icon: "point.3.connected.trianglepath.dotted", title: "See how the ideas connect",
-                           detail: "Claude reads this section and draws its concepts and the relationships between them. Select a concept to see what the text says about it and jump to where it appears.",
+                           detail: "\(AI.name) reads this section and draws its concepts and the relationships between them. Select a concept to see what the text says about it and jump to where it appears.",
                            action: "Map This Section", busyLabel: "Mapping the ideas…",
                            isBusy: study.isBusy(.map), error: study.errors[.map],
                            run: { study.generateMap() }, cancel: { study.cancel(.map) })
@@ -255,7 +255,7 @@ private struct MapTab: View {
                     if let quote = node.quote, !quote.isEmpty {
                         Button("Show in Text") { reader.showPassage(quote) }.controlSize(.small)
                     }
-                    Button("Ask Claude") {
+                    Button("Ask \(AI.name)") {
                         reader.showChat = true
                         reader.chat.send("Explain \"\(node.label)\" as this section uses it, and how it relates to the ideas around it.")
                     }
@@ -322,7 +322,7 @@ private struct ExplainTab: View {
     private func editor(hasAttempts: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Explain it back").font(.scaled(size: 22, weight: .semibold, design: .serif))
-            Text("Without looking at the text, write what this section said, as if teaching someone else. Claude checks it against the text and shows you what you got, what you missed and what you got wrong.")
+            Text("Without looking at the text, write what this section said, as if teaching someone else. \(AI.name) checks it against the text and shows you what you got, what you missed and what you got wrong.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -545,7 +545,11 @@ struct ReviewSessionView: View {
     let onDone: () -> Void
 
     @State private var queue: [ReviewItem]
+    #if DEBUG
+    @State private var revealed = DemoLaunch.revealsAnswer
+    #else
     @State private var revealed = false
+    #endif
     @State private var done = 0
     @State private var again = 0
     private let total: Int

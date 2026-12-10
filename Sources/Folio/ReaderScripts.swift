@@ -253,7 +253,7 @@ enum ReaderScripts {
           b.appendChild(s);
         });
         b.appendChild(sep());
-        if (ENV.claude !== false) b.appendChild(btn('act', '✦ Ask Claude', 'Ask Claude about this passage', onAsk));
+        if (ENV.claude !== false) b.appendChild(btn('act', '✦ Ask ' + (ENV.ai || 'Claude'), 'Ask ' + (ENV.ai || 'Claude') + ' about this passage', onAsk));
         b.appendChild(btn('act', 'Copy', 'Copy', onCopy));
         // Touch has no double-click, so a selected word gets an explicit button.
         if (TOUCH && mode === 'select' && pending && savedWord !== pending.text && cleanWord(pending.text)) {
@@ -570,7 +570,7 @@ enum ReaderScripts {
         let varsJSON = (try? String(data: JSONSerialization.data(withJSONObject: theme.vars), encoding: .utf8)) ?? "{}"
         return """
         (function () {
-          window.folioEnv = { touch: \(touch), claude: \(Platform.hasClaude) };
+          window.folioEnv = { touch: \(touch), claude: \(Platform.hasClaude), ai: "\(AI.name)" };
           if (window.folioEnv.touch) {
             var meta = document.createElement('meta');
             meta.name = 'viewport';

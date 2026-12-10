@@ -324,15 +324,18 @@ enum ClaudeOnce {
         var cancelled = false
     }
 
-    /// Runs `claude -p` once with no tools and no saved session, and returns the reply text.
+    /// Runs the assistant once with no tools and no saved session, and returns the reply text.
     static func text(system: String, prompt: String) async throws -> String {
         let box = Box()
-        let args = ["-p", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config",
-                    "--no-session-persistence", "--system-prompt", system]
+        let provider = AIProvider.current
+        let args = provider == .claude
+            ? ["-p", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config",
+               "--no-session-persistence", "--system-prompt", system]
+            : ClaudeCLI.codexArguments(system: system, ephemeral: true)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (cont: CheckedContinuation<String, Error>) in
                 do {
-                    box.run = try ClaudeRun(arguments: args, input: prompt) { event in
+                    box.run = try ClaudeRun(provider: provider, arguments: args, input: prompt) { event in
                         switch event {
                         case .fullText(let t): box.text += t
                         case .result(let r): box.result = r
@@ -349,7 +352,7 @@ enum ClaudeOnce {
                                 cont.resume(returning: out)
                             } else {
                                 cont.resume(throwing: ClaudeError(stderr.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
-                                                                  ?? "claude exited with status \(status)."))
+                                                                  ?? "\(provider.command) exited with status \(status)."))
                             }
                         default: break
                         }
@@ -372,12 +375,12 @@ enum ClaudeOnce {
         let raw = try await text(system: system + "\n\nReply with one JSON object and nothing else: no prose before or after, no code fences.",
                                  prompt: prompt)
         guard let start = raw.firstIndex(of: "{"), let end = raw.lastIndex(of: "}"), start < end else {
-            throw ClaudeError("Claude didn't return the expected data. Try again.")
+            throw ClaudeError("\(AI.name) didn't return the expected data. Try again.")
         }
         do {
             return try JSONDecoder().decode(T.self, from: Data(raw[start...end].utf8))
         } catch {
-            throw ClaudeError("Couldn't read Claude's reply. Try again.")
+            throw ClaudeError("Couldn't read \(AI.name)'s reply. Try again.")
         }
     }
 }

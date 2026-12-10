@@ -211,7 +211,7 @@ final class WordStore {
                     self.words[i].example = entry?.example?.collapsed.nilIfEmpty
                     if self.words[i].review == nil { self.words[i].review = self.words[i].makeCard() }
                 } else {
-                    self.words[i].error = failure ?? "Claude didn't return a definition."
+                    self.words[i].error = failure ?? "\(AI.name) didn't return a definition."
                 }
                 self.save()
             }
@@ -472,11 +472,11 @@ struct LookupCard: View {
                     Text(dictionary).font(.scaled(size: 13)).fixedSize(horizontal: false, vertical: true)
                 }
                 if entry?.error != nil {
-                    Text("Claude couldn't define it. Retry from the Words tab.").font(.scaled(size: 11.5)).foregroundStyle(.secondary)
+                    Text("\(AI.name) couldn't define it. Retry from the Words tab.").font(.scaled(size: 11.5)).foregroundStyle(.secondary)
                 } else if Platform.hasClaude {
                     HStack(spacing: 7) {
                         ProgressView().controlSize(.small)
-                        Text("Asking Claude what it means here…").font(.scaled(size: 11.5)).foregroundStyle(.secondary)
+                        Text("Asking \(AI.name) what it means here…").font(.scaled(size: 11.5)).foregroundStyle(.secondary)
                     }
                 } else {
                     Text("Saved to Words. Your Mac will add the definition.").font(.scaled(size: 11.5)).foregroundStyle(.secondary)

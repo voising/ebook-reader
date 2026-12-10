@@ -104,7 +104,7 @@ final class StudyModel {
         begin(.map) { [weak self] reader, section in
             var map = try await ClaudeOnce.json(ConceptMap.self, system: StudyPrompts.mapSystem,
                                                 prompt: StudyPrompts.map(book: reader.title, author: reader.author, section: section)).cleaned
-            guard !map.nodes.isEmpty else { throw ClaudeError("Claude returned an empty map. Try again.") }
+            guard !map.nodes.isEmpty else { throw ClaudeError("\(AI.name) returned an empty map. Try again.") }
             map.createdAt = Date()
             guard let self else { return }
             var maps = self.data.maps ?? [:]

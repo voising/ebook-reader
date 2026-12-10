@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The words around a chat: what it's about and what to suggest.
 struct ChatChrome {
-    var title = "Ask Claude"
+    /// Defaults to "Ask <assistant>", following the Settings choice.
+    var title: String?
     var subtitle: String
     var emptyTitle: String
     var emptyDetail: String
@@ -15,7 +16,7 @@ struct ChatChrome {
         return ChatChrome(
             subtitle: reader.currentChapterTitle,
             emptyTitle: "Ask anything about what you're \(reader.videoID != nil ? "watching" : "reading").",
-            emptyDetail: "Claude reads the current \(unit) along with your question. Select a passage and choose **Ask Claude** to ask about it specifically.",
+            emptyDetail: "\(AI.name) reads the current \(unit) along with your question. Select a passage and choose **Ask \(AI.name)** to ask about it specifically.",
             placeholder: "Ask about this \(unit)…",
             suggestions: ["Summarize this \(unit)", "Explain anything tricky in this part", "Who are the important people or concepts?"])
     }
@@ -27,6 +28,16 @@ struct ChatView: View {
     @FocusState private var inputFocused: Bool
 
     private var suggestions: [String] { [chat.mode.starter] + chrome.suggestions }
+
+    /// Observed so the panel restyles as soon as the assistant is switched in Settings.
+    private var provider: AIProvider { ReaderSettings.shared.aiProvider }
+
+    private var badgeColors: [Color] {
+        switch provider {
+        case .claude: [Color(red: 0.85, green: 0.47, blue: 0.34), Color(red: 0.75, green: 0.36, blue: 0.27)]
+        case .codex: [Color(red: 0.40, green: 0.46, blue: 0.66), Color(red: 0.25, green: 0.29, blue: 0.47)]
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,10 +78,9 @@ struct ChatView: View {
                 .font(.scaled(size: 12, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
-                .background(Circle().fill(LinearGradient(colors: [Color(red: 0.85, green: 0.47, blue: 0.34), Color(red: 0.75, green: 0.36, blue: 0.27)],
-                                                         startPoint: .topLeading, endPoint: .bottomTrailing)))
+                .background(Circle().fill(LinearGradient(colors: badgeColors, startPoint: .topLeading, endPoint: .bottomTrailing)))
             VStack(alignment: .leading, spacing: 1) {
-                Text(chrome.title).font(.scaled(size: 13, weight: .semibold))
+                Text(chrome.title ?? "Ask \(provider.name)").font(.scaled(size: 13, weight: .semibold))
                 Text(chrome.subtitle)
                     .font(.scaled(size: 11))
                     .foregroundStyle(.secondary)
