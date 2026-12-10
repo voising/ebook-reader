@@ -275,84 +275,253 @@ private struct TypingIndicator: View {
     }
 }
 
-/// Lightweight block-level Markdown: headings, bullets, numbered lists, code fences, quotes.
+/// Markdown for answers: headings, nested lists, quotes, code blocks, tables and rules, with bold,
+/// italics, links and `code` inline. Unfinished syntax while an answer streams in shows as plain text.
 struct MarkdownText: View {
     let text: String
 
-    private enum Block: Hashable {
-        case heading(String, Int)
-        case bullet(String, String)
+    enum Block {
+        case heading(String, level: Int)
+        case list([ListItem])
         case quote(String)
-        case code(String)
+        case code(String, language: String?)
+        case table([[String]])
+        case rule
         case paragraph(String)
     }
 
-    private var blocks: [Block] {
+    struct ListItem {
+        var marker: String
+        var text: String
+        var depth: Int
+        var ordered: Bool
+    }
+
+    static func parse(_ text: String) -> [Block] {
         var out: [Block] = []
         var para: [String] = []
-        var code: [String]?
+        var items: [ListItem] = []
+        var indents: [Int] = []
+        var quote: [String] = []
+        var table: [[String]] = []
+        var code: (lines: [String], language: String?)?
+
         func flush() {
-            if !para.isEmpty { out.append(.paragraph(para.joined(separator: "\n"))); para.removeAll() }
+            if !para.isEmpty {
+                // A line ending in two spaces or a backslash is a hard break; any other line break is a space.
+                var joined = ""
+                for (n, line) in para.enumerated() {
+                    var piece = line.trimmingCharacters(in: .whitespaces)
+                    let hard = line.hasSuffix("  ") || piece.hasSuffix("\\")
+                    if piece.hasSuffix("\\") { piece.removeLast() }
+                    joined += piece
+                    if n < para.count - 1 { joined += hard ? "\n" : " " }
+                }
+                out.append(.paragraph(joined))
+                para = []
+            }
+            if !items.isEmpty { out.append(.list(items)); items = []; indents = [] }
+            if !quote.isEmpty { out.append(.quote(quote.joined(separator: "\n"))); quote = [] }
+            if !table.isEmpty { out.append(.table(table)); table = [] }
         }
+
         for raw in text.components(separatedBy: "\n") {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix("```") {
-                if let c = code { out.append(.code(c.joined(separator: "\n"))); code = nil } else { flush(); code = [] }
+            if code != nil {
+                if line.hasPrefix("```") {
+                    out.append(.code(code!.lines.joined(separator: "\n"), language: code!.language))
+                    code = nil
+                } else {
+                    code!.lines.append(raw)
+                }
                 continue
             }
-            if code != nil { code?.append(raw); continue }
+            if line.hasPrefix("```") {
+                flush()
+                let language = line.dropFirst(3).trimmingCharacters(in: .whitespaces)
+                code = ([], language.isEmpty ? nil : language)
+                continue
+            }
             if line.isEmpty { flush(); continue }
-            if let m = line.firstMatch(of: #/^(#{1,4})\s+(.*)$/#) {
-                flush(); out.append(.heading(String(m.2), m.1.count))
-            } else if let m = line.firstMatch(of: #/^[-*•]\s+(.*)$/#) {
-                flush(); out.append(.bullet("•", String(m.1)))
-            } else if let m = line.firstMatch(of: #/^(\d+)[.)]\s+(.*)$/#) {
-                flush(); out.append(.bullet("\(m.1).", String(m.2)))
-            } else if let m = line.firstMatch(of: #/^>\s?(.*)$/#) {
-                flush(); out.append(.quote(String(m.1)))
+
+            let indent = raw.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+
+            if line.wholeMatch(of: #/(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,}/#) != nil {
+                flush(); out.append(.rule)
+            } else if let m = line.wholeMatch(of: #/(#{1,6})\s+(.*?)\s*#*/#) {
+                flush(); out.append(.heading(String(m.2), level: m.1.count))
+            } else if line.hasPrefix("|") {
+                if !para.isEmpty || !items.isEmpty || !quote.isEmpty { flush() }
+                // The row of dashes under the header carries only alignment, which a narrow panel ignores.
+                if line.wholeMatch(of: #/\|?(\s*:?-+:?\s*\|)+\s*(:?-+:?\s*)?/#) != nil { continue }
+                var cells = line
+                cells.removeFirst()
+                if cells.hasSuffix("|") { cells.removeLast() }
+                table.append(cells.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) })
+            } else if let (marker, body, ordered) = listMarker(line) {
+                if items.isEmpty { flush() }
+                while let last = indents.last, indent < last { indents.removeLast() }
+                if indents.isEmpty || indent > indents.last! { indents.append(indent) }
+                items.append(ListItem(marker: marker, text: body, depth: min(indents.count - 1, 3), ordered: ordered))
+            } else if let m = line.wholeMatch(of: #/>\s?(.*)/#) {
+                if quote.isEmpty { flush() }
+                quote.append(String(m.1))
+            } else if !items.isEmpty {
+                // A plain line right after a list item carries on that item.
+                items[items.count - 1].text += " " + line
+            } else if !quote.isEmpty {
+                quote[quote.count - 1] += " " + line
             } else {
-                para.append(line)
+                if !table.isEmpty { flush() }
+                para.append(raw)
             }
         }
-        if let c = code { out.append(.code(c.joined(separator: "\n"))) }
+        if let c = code { out.append(.code(c.lines.joined(separator: "\n"), language: c.language)) }
         flush()
         return out
     }
 
+    private static func listMarker(_ line: String) -> (String, String, Bool)? {
+        if let m = line.wholeMatch(of: #/[-*+•]\s+(.*)/#) {
+            let body = String(m.1)
+            if body.hasPrefix("[ ] ") { return ("☐", String(body.dropFirst(4)), false) }
+            if body.lowercased().hasPrefix("[x] ") { return ("☑", String(body.dropFirst(4)), false) }
+            return ("•", body, false)
+        }
+        if let m = line.wholeMatch(of: #/(\d{1,3})[.)]\s+(.*)/#) { return ("\(m.1).", String(m.2), true) }
+        return nil
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                switch block {
-                case .heading(let s, let level):
-                    Text(inline(s)).font(.scaled(size: level <= 2 ? 15 : 13.5, weight: .semibold)).padding(.top, 4)
-                case .bullet(let marker, let s):
-                    HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        Text(marker).foregroundStyle(.secondary).frame(minWidth: 10, alignment: .trailing)
-                        Text(inline(s))
-                    }
-                case .quote(let s):
-                    HStack(spacing: 8) {
-                        RoundedRectangle(cornerRadius: 1).fill(.tertiary).frame(width: 2)
-                        Text(inline(s)).italic().foregroundStyle(.secondary)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                case .code(let s):
-                    Text(s).font(.scaled(size: 11.5, design: .monospaced))
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.5)))
-                case .paragraph(let s):
-                    Text(inline(s))
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(Self.parse(text).enumerated()), id: \.offset) { index, block in
+                view(for: block, first: index == 0)
             }
         }
         .font(.scaled(size: 13))
-        .lineSpacing(2.5)
+        .lineSpacing(3)
+        .tint(.folioAccent)
         .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func inline(_ s: String) -> AttributedString {
-        (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s)
+    @ViewBuilder private func view(for block: Block, first: Bool) -> some View {
+        switch block {
+        case .heading(let s, let level):
+            Text(Self.inline(s, size: Self.headingSize(level)))
+                .font(.scaled(size: Self.headingSize(level), weight: .semibold))
+                .foregroundStyle(level >= 4 ? .secondary : .primary)
+                .padding(.top, first ? 0 : (level <= 2 ? 8 : 4))
+
+        case .list(let items):
+            let width: CGFloat = items.contains { $0.marker.count >= 3 } ? 22 : (items.contains { $0.ordered } ? 15 : 11)
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Group {
+                            if item.ordered {
+                                Text(item.marker).foregroundStyle(.secondary).monospacedDigit()
+                            } else if item.marker == "•" {
+                                Text(item.depth == 0 ? "•" : "◦")
+                                    .font(.scaled(size: 15, weight: .heavy))
+                                    .foregroundStyle(Color.folioAccent)
+                            } else {
+                                Image(systemName: item.marker == "☑" ? "checkmark.square.fill" : "square")
+                                    .font(.scaled(size: 11.5))
+                                    .foregroundStyle(item.marker == "☑" ? AnyShapeStyle(Color.folioAccent) : AnyShapeStyle(.secondary))
+                            }
+                        }
+                        .frame(width: width, alignment: .trailing)
+                        Text(Self.inline(item.text))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.leading, CGFloat(item.depth) * 16)
+                }
+            }
+
+        case .quote(let s):
+            HStack(alignment: .top, spacing: 10) {
+                RoundedRectangle(cornerRadius: 1.5).fill(Color.folioAccent.opacity(0.55)).frame(width: 3)
+                Text(Self.inline(s, size: 13.5))
+                    .font(.scaled(size: 13.5, design: .serif))
+                    .italic()
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 2)
+            .fixedSize(horizontal: false, vertical: true)
+
+        case .code(let s, let language):
+            VStack(alignment: .leading, spacing: 0) {
+                if let language {
+                    Text(language.uppercased())
+                        .font(.scaled(size: 9.5, weight: .semibold))
+                        .tracking(0.6)
+                        .foregroundStyle(.tertiary)
+                        .padding(.horizontal, 11)
+                        .padding(.top, 8)
+                }
+                // Long lines wrap rather than scroll: the panel is narrow and answers are read, not run.
+                Text(s)
+                    .font(.scaled(size: 11.5, design: .monospaced))
+                    .lineSpacing(2)
+                    .padding(.horizontal, 11)
+                    .padding(.top, language == nil ? 10 : 5)
+                    .padding(.bottom, 10)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+
+        case .table(let rows):
+            let columns = rows.map(\.count).max() ?? 0
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 7) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { r, row in
+                    if r > 0 {
+                        Rectangle().fill(Color.primary.opacity(r == 1 ? 0.14 : 0.06)).frame(height: 1)
+                            .gridCellUnsizedAxes(.horizontal)
+                    }
+                    GridRow(alignment: .firstTextBaseline) {
+                        ForEach(0..<columns, id: \.self) { c in
+                            Text(Self.inline(c < row.count ? row[c] : "", size: 12))
+                                .font(.scaled(size: 12, weight: r == 0 ? .semibold : nil))
+                                .foregroundStyle(r == 0 ? .secondary : .primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
+
+        case .rule:
+            Rectangle().fill(Color.primary.opacity(0.1)).frame(height: 1).padding(.vertical, 4)
+
+        case .paragraph(let s):
+            Text(Self.inline(s))
+        }
+    }
+
+    private static func headingSize(_ level: Int) -> CGFloat {
+        switch level {
+        case 1: 17
+        case 2: 15
+        case 3: 13.5
+        default: 13
+        }
+    }
+
+    /// Bold, italics, strikethrough and links come from Foundation; inline code gets a tinted chip.
+    static func inline(_ s: String, size: CGFloat = 13) -> AttributedString {
+        guard var a = try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) else {
+            return AttributedString(s)
+        }
+        let code = a.runs.filter { $0.inlinePresentationIntent?.contains(.code) == true }.map(\.range)
+        for range in code {
+            a[range].font = .scaled(size: size - 1, design: .monospaced)
+            a[range].backgroundColor = Color.primary.opacity(0.08)
+        }
+        return a
     }
 }
