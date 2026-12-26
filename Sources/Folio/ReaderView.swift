@@ -10,68 +10,17 @@ struct ReaderView: View {
     @State private var columns: NavigationSplitViewVisibility = .detailOnly
     #if os(iOS)
     @State private var nodPager = HeadNodPager()
+    @State private var showSidebar = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var singlePane: Bool { UIDevice.current.userInterfaceIdiom == .phone || sizeClass == .compact }
     #endif
 
     private var theme: ThemeSnapshot { settings.snapshot(scheme) }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columns) {
-            SidebarView(reader: reader)
-                .navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 480)
-        } detail: {
-            VStack(spacing: 0) {
-                if let videoID = reader.videoID, reader.showVideo {
-                    VideoPlayerView(videoID: videoID, seek: reader.videoSeek)
-                        .aspectRatio(16 / 9, contentMode: .fit)
-                        .frame(maxHeight: 340)
-                        .frame(maxWidth: .infinity)
-                        .background(.black)
-                }
-                ZStack {
-                    content
-                        .onGeometryChange(for: CGSize.self) { $0.size } action: { paneSize = $0 }
-                        .overlay(alignment: lookupBelow ? .topLeading : .bottomLeading) { lookupCard }
-                    if reader.study.tab != nil {
-                        StudyPanel(reader: reader, study: reader.study)
-                            .transition(.opacity)
-                    }
-                }
-                .animation(.easeOut(duration: 0.15), value: reader.study.tab != nil)
-                .overlay(alignment: .bottom) {
-                    if reader.listen.isVisible {
-                        ListenBar(listen: reader.listen).padding(.bottom, 14).padding(.horizontal, 16)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                }
-                .animation(.easeOut(duration: 0.2), value: reader.listen.isVisible)
-                footer
-            }
-            .background(Color(platform: theme.theme.background))
-            #if os(macOS)
-            .toolbar { toolbar }
-            #else
-            .inspector(isPresented: Platform.hasClaude ? $reader.showChat : .constant(false)) { chatPanel }
-            #endif
-            #if os(iOS)
-            // On iPad the bar belongs to the detail column, so its title and buttons are attached here.
-            .navigationTitle(reader.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
-            .toolbar(reader.isZoomed ? .hidden : .automatic, for: .navigationBar)
-            #endif
-        }
-        #if os(macOS)
-        // On the split view rather than the detail column: a full-height inspector gets its own toolbar section,
-        // so the reader's buttons stop at the chat panel's edge instead of running across it.
-        .inspector(isPresented: Platform.hasClaude ? $reader.showChat : .constant(false)) {
-            chatPanel.toolbar { ToolbarItem(placement: .primaryAction) { chatToggle } }
-        }
-        .navigationTitle(reader.title)
-        .navigationSubtitle(reader.currentChapterTitle)
-        #endif
+        navigation
         #if os(iOS)
-        // On the split view itself: the hosting controller only honours it from the root of the screen.
-        .statusBarHidden(reader.isZoomed)
+        .statusBarHidden(!singlePane && reader.isZoomed)
         #endif
         .onReceive(NotificationCenter.default.publisher(for: Platform.didBecomeActive)) { _ in
             reader.reloadFromCloud()
@@ -104,7 +53,107 @@ struct ReaderView: View {
         }
     }
 
+    @ViewBuilder private var navigation: some View {
+        #if os(iOS)
+        if singlePane {
+            // Keep the PDF or web view mounted while the user chooses a destination.
+            NavigationStack {
+                readingPane
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { phoneToolbar }
+            }
+            .sheet(isPresented: $showSidebar) {
+                NavigationStack {
+                    SidebarView(reader: reader) {
+                        reader.study.tab = nil
+                        showSidebar = false
+                    }
+                    .navigationTitle(reader.sidebarTab.rawValue)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { libraryButton }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showSidebar = false }
+                        }
+                    }
+                }
+            }
+        } else {
+            splitReader
+        }
+        #else
+        splitReader
+        #endif
+    }
+
+    private var readingPane: some View {
+        VStack(spacing: 0) {
+            if let videoID = reader.videoID, reader.showVideo {
+                VideoPlayerView(videoID: videoID, seek: reader.videoSeek)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .frame(maxHeight: 340)
+                    .frame(maxWidth: .infinity)
+                    .background(.black)
+            }
+            ZStack {
+                content
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { paneSize = $0 }
+                    .overlay(alignment: lookupBelow ? .topLeading : .bottomLeading) { lookupCard }
+                if reader.study.tab != nil {
+                    StudyPanel(reader: reader, study: reader.study)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: reader.study.tab != nil)
+            .overlay(alignment: .bottom) {
+                if reader.listen.isVisible {
+                    ListenBar(listen: reader.listen).padding(.bottom, 14).padding(.horizontal, 16)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: reader.listen.isVisible)
+            footer
+        }
+        .background(Color(platform: theme.theme.background))
+    }
+
+    private var splitReader: some View {
+        NavigationSplitView(columnVisibility: $columns) {
+            SidebarView(reader: reader)
+                .navigationSplitViewColumnWidth(min: 240, ideal: 300, max: 480)
+        } detail: {
+            readingPane
+            #if os(macOS)
+            .toolbar { toolbar }
+            #else
+            .inspector(isPresented: Platform.hasClaude ? $reader.showChat : .constant(false)) { chatPanel }
+            #endif
+            #if os(iOS)
+            // On iPad the bar belongs to the detail column, so its title and buttons are attached here.
+            .navigationTitle(reader.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
+            .toolbar(reader.isZoomed ? .hidden : .automatic, for: .navigationBar)
+            #endif
+        }
+        #if os(macOS)
+        // On the split view rather than the detail column: a full-height inspector gets its own toolbar section,
+        // so the reader's buttons stop at the chat panel's edge instead of running across it.
+        .inspector(isPresented: Platform.hasClaude ? $reader.showChat : .constant(false)) {
+            chatPanel.toolbar { ToolbarItem(placement: .primaryAction) { chatToggle } }
+        }
+        .navigationTitle(reader.title)
+        .navigationSubtitle(reader.currentChapterTitle)
+        #endif
+    }
+
     private func revealSidebar() {
+        #if os(iOS)
+        if singlePane {
+            showSidebar = true
+            return
+        }
+        #endif
         if columns == .detailOnly { withAnimation { columns = .all } }
     }
 
@@ -195,59 +244,8 @@ struct ReaderView: View {
                 .help("Back to Library")
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            ControlGroup {
-                Button { reader.previous() } label: { Label("Previous", systemImage: "chevron.left") }
-                    .disabled(!reader.canGoPrevious)
-                    .help(reader.kind == .epub ? "Previous chapter (⌘[)" : "Previous page")
-                Button { reader.next() } label: { Label("Next", systemImage: "chevron.right") }
-                    .disabled(!reader.canGoNext)
-                    .help(reader.kind == .epub ? "Next chapter (⌘])" : "Next page")
-            }
-            Menu {
-                ForEach(HighlightColor.allCases) { c in
-                    Button { reader.highlightSelection(c) } label: {
-                        Label(c.label, systemImage: "circle.fill")
-                    }
-                }
-            } label: {
-                Label("Highlight", systemImage: "highlighter")
-            } primaryAction: {
-                reader.highlightSelection(.yellow)
-            }
-            .help("Highlight selection (⇧⌘H)")
-            Button { reader.openCatchUp() } label: {
-                Label("Catch me up", systemImage: "clock.arrow.circlepath")
-            }
-            .help("Catch me up on my previous reading")
-            Menu {
-                ForEach(StudyTab.allCases) { tab in
-                    Button { reader.study.tab = tab } label: { Label(tab.rawValue, systemImage: tab.icon) }
-                }
-                if reader.study.tab != nil {
-                    Divider()
-                    Button("Back to Text") { reader.study.tab = nil }
-                }
-            } label: {
-                Label("Study", systemImage: reader.study.tab == nil ? "graduationcap" : "graduationcap.fill")
-            } primaryAction: {
-                reader.study.tab = reader.study.tab == nil ? reader.study.defaultTab(for: reader.sectionKey) : nil
-            }
-            .help("Study this section: primer, concept map, explain-back, flashcards")
-            if reader.videoID != nil {
-                Button { withAnimation { reader.toggleVideo() } } label: {
-                    Label("Video", systemImage: reader.showVideo ? "play.rectangle.fill" : "play.rectangle")
-                }
-                .help("Show or hide the video")
-            }
-            Button { reader.listen.toggle() } label: {
-                Label("Listen", systemImage: reader.listen.isActive ? "headphones.circle.fill" : "headphones")
-            }
-            .help("Read this chapter aloud (⌥⌘P)")
-            Button { showAppearance.toggle() } label: { Label("Appearance", systemImage: "textformat.size") }
-                .help("Appearance")
-                .popover(isPresented: $showAppearance, arrowEdge: .bottom) {
-                    AppearancePopover(settings: settings, isPDF: reader.kind == .pdf)
-                }
+            readingActions
+            appearanceButton
             #if os(macOS)
             if Platform.hasClaude && !reader.showChat { chatToggle }
             #else
@@ -255,12 +253,106 @@ struct ReaderView: View {
             #endif
         }
     }
+
+    #if os(iOS)
+    private var libraryButton: some View {
+        Button {
+            app.hubTab = .library
+            app.closeBook()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.backward")
+                Text("Library")
+            }
+        }
+        .accessibilityLabel("Back to Library")
+    }
+
+    @ToolbarContentBuilder private var phoneToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) { libraryButton }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button { reader.showSidebar(.contents) } label: {
+                Label("Contents", systemImage: "list.bullet")
+            }
+            appearanceButton
+            Menu {
+                Button { reader.beginSearch() } label: { Label("Search", systemImage: "magnifyingglass") }
+                Button { reader.showSidebar(.highlights) } label: { Label("Highlights", systemImage: "bookmark") }
+                Button { reader.showSidebar(.notes) } label: { Label("Notes", systemImage: "note.text") }
+                Divider()
+                readingActions
+            } label: {
+                Label("More", systemImage: "ellipsis")
+            }
+        }
+    }
+    #endif
+
+    private var appearanceButton: some View {
+        Button { showAppearance.toggle() } label: { Label("Appearance", systemImage: "textformat.size") }
+            .help("Appearance")
+            .popover(isPresented: $showAppearance, arrowEdge: .bottom) {
+                AppearancePopover(settings: settings, isPDF: reader.kind == .pdf)
+            }
+    }
+
+    @ViewBuilder private var readingActions: some View {
+        ControlGroup {
+            Button { reader.previous() } label: { Label("Previous", systemImage: "chevron.left") }
+                .disabled(!reader.canGoPrevious)
+                .help(reader.kind == .epub ? "Previous chapter (⌘[)" : "Previous page")
+            Button { reader.next() } label: { Label("Next", systemImage: "chevron.right") }
+                .disabled(!reader.canGoNext)
+                .help(reader.kind == .epub ? "Next chapter (⌘])" : "Next page")
+        }
+        Menu {
+            ForEach(HighlightColor.allCases) { c in
+                Button { reader.highlightSelection(c) } label: {
+                    Label(c.label, systemImage: "circle.fill")
+                }
+            }
+        } label: {
+            Label("Highlight", systemImage: "highlighter")
+        } primaryAction: {
+            reader.highlightSelection(.yellow)
+        }
+        .help("Highlight selection (⇧⌘H)")
+        Button { reader.openCatchUp() } label: {
+            Label("Catch me up", systemImage: "clock.arrow.circlepath")
+        }
+        .help("Catch me up on my previous reading")
+        Menu {
+            ForEach(StudyTab.allCases) { tab in
+                Button { reader.study.tab = tab } label: { Label(tab.rawValue, systemImage: tab.icon) }
+            }
+            if reader.study.tab != nil {
+                Divider()
+                Button("Back to Text") { reader.study.tab = nil }
+            }
+        } label: {
+            Label("Study", systemImage: reader.study.tab == nil ? "graduationcap" : "graduationcap.fill")
+        } primaryAction: {
+            reader.study.tab = reader.study.tab == nil ? reader.study.defaultTab(for: reader.sectionKey) : nil
+        }
+        .help("Study this section: primer, concept map, explain-back, flashcards")
+        if reader.videoID != nil {
+            Button { withAnimation { reader.toggleVideo() } } label: {
+                Label("Video", systemImage: reader.showVideo ? "play.rectangle.fill" : "play.rectangle")
+            }
+            .help("Show or hide the video")
+        }
+        Button { reader.listen.toggle() } label: {
+            Label("Listen", systemImage: reader.listen.isActive ? "headphones.circle.fill" : "headphones")
+        }
+        .help("Read this chapter aloud (⌥⌘P)")
+    }
 }
 
 // MARK: - Sidebar
 
 struct SidebarView: View {
     @Bindable var reader: ReaderModel
+    var onNavigate: () -> Void = {}
     @State private var copied = false
 
     var body: some View {
@@ -283,7 +375,7 @@ struct SidebarView: View {
             case .contents: contents
             case .highlights: highlights
             case .notes: NoteEditor(reader: reader)
-            case .search: SearchPanel(reader: reader, search: reader.search)
+            case .search: SearchPanel(reader: reader, search: reader.search, onNavigate: onNavigate)
             }
         }
     }
@@ -293,7 +385,10 @@ struct SidebarView: View {
             List {
                 ForEach(reader.toc) { entry in
                     let current = reader.isCurrent(entry)
-                    Button { reader.go(to: entry) } label: {
+                    Button {
+                        reader.go(to: entry)
+                        onNavigate()
+                    } label: {
                         Text(entry.title)
                             .font(.scaled(size: entry.level == 0 ? 12.5 : 12, weight: current ? .semibold : .regular))
                             .foregroundStyle(entry.target == nil ? .tertiary : (current ? .primary : .secondary))
@@ -303,6 +398,7 @@ struct SidebarView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .disabled(entry.target == nil)
                     .listRowBackground(current ? RoundedRectangle(cornerRadius: 6).fill(Color.folioAccent.opacity(0.12)).padding(.horizontal, 6) : nil)
                     .id(entry.id)
                 }
@@ -333,9 +429,9 @@ struct SidebarView: View {
                     ForEach(reader.sortedHighlights) { h in
                         HighlightRow(highlight: h)
                             .contentShape(Rectangle())
-                            .onTapGesture { reader.reveal(h) }
+                            .onTapGesture { reader.reveal(h); onNavigate() }
                             .contextMenu {
-                                Button("Go to Highlight") { reader.reveal(h) }
+                                Button("Go to Highlight") { reader.reveal(h); onNavigate() }
                                 Button("Ask \(AI.name) About This") { reader.ask(about: h.text) }
                                 Button("Add to Note") { reader.appendToNote(h) }
                                 Button("Make Flashcard") { reader.makeCard(from: h) }

@@ -194,6 +194,7 @@ extension FolioPDFView {
 struct SearchPanel: View {
     let reader: ReaderModel
     @Bindable var search: BookSearch
+    var onNavigate: () -> Void = {}
     @FocusState private var focused: Bool
 
     private var groups: [(section: Int, hits: [SearchHit])] {
@@ -230,7 +231,11 @@ struct SearchPanel: View {
             TextField("Search in book", text: $search.query)
                 .textFieldStyle(.plain)
                 .focused($focused)
-                .onSubmit { reader.findNext(!Platform.shiftIsDown) }
+                .onSubmit {
+                    guard !search.hits.isEmpty else { return }
+                    reader.findNext(!Platform.shiftIsDown)
+                    onNavigate()
+                }
                 .onEscape { search.query = "" }
             if search.isSearching {
                 ProgressView().controlSize(.small)
@@ -271,7 +276,7 @@ struct SearchPanel: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.vertical, 2)
                                     .contentShape(Rectangle())
-                                    .onTapGesture { reader.showHit(hit.id) }
+                                    .onTapGesture { reader.showHit(hit.id); onNavigate() }
                                     .listRowBackground(search.selected == hit.id
                                         ? RoundedRectangle(cornerRadius: 6).fill(Color.folioAccent.opacity(0.14)).padding(.horizontal, 6)
                                         : nil)

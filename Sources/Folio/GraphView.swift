@@ -70,10 +70,12 @@ enum GraphLayout {
         }
 
         let minX = x.min()!, maxX = x.max()!, minY = y.min()!, maxY = y.max()!
-        let spanX = max(0.0001, maxX - minX), spanY = max(0.0001, maxY - minY)
+        // A straight chain can converge to a single x or y coordinate. Centre that axis.
+        let spanX = maxX - minX, spanY = maxY - minY
         var out: [String: CGPoint] = [:]
         for i in 0..<n {
-            out[ids[i]] = CGPoint(x: (x[i] - minX) / spanX, y: (y[i] - minY) / spanY)
+            out[ids[i]] = CGPoint(x: spanX < 0.0001 ? 0.5 : (x[i] - minX) / spanX,
+                                  y: spanY < 0.0001 ? 0.5 : (y[i] - minY) / spanY)
         }
         return out
     }

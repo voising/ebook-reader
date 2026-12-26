@@ -144,6 +144,13 @@ final class LearnTests: XCTestCase {
 
     // MARK: Graph
 
+    func testHorizontalPairIsVerticallyCentered() {
+        let points = GraphLayout.compute(ids: ["a", "b"], edges: [("a", "b")], aspect: 1)
+        XCTAssertEqual(points["a"]?.y, 0.5)
+        XCTAssertEqual(points["b"]?.y, 0.5)
+        XCTAssertNotEqual(points["a"]?.x, points["b"]?.x)
+    }
+
     func testLayoutIsDeterministicAndSpread() {
         let ids = (0..<14).map { "n\($0)" }
         let edges = (1..<14).map { ("n\(($0 - 1) / 2)", "n\($0)") }

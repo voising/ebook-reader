@@ -349,6 +349,7 @@ enum LibraryIndex {
 // MARK: - Review dashboard
 
 struct ReviewHubView: View {
+    var layout = HubLayout()
     @Environment(AppModel.self) private var app
     @Bindable var hub: StudyHub
 
@@ -367,18 +368,23 @@ struct ReviewHubView: View {
         let due = hub.due
         let all = hub.allCards
         return ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: layout.spacing) {
+                let header = layout.compact
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+                header {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Review").font(.scaled(size: 34, weight: .semibold, design: .serif))
+                        Text("Review").font(layout.titleFont)
                         Text(all.isEmpty ? "Cards you make while reading come back here when they're due."
                              : due.isEmpty ? "Nothing due. Come back later, or make more cards while you read."
                              : "\(due.count) card\(due.count == 1 ? "" : "s") due across \(Set(due.map(\.bookID)).count) source\(Set(due.map(\.bookID)).count == 1 ? "" : "s").")
                             .foregroundStyle(.secondary)
                     }
-                    Spacer()
+                    if !layout.compact { Spacer() }
                     Button { hub.startReview() } label: {
-                        Label(due.count > 40 ? "Review 40 Cards" : "Start Review", systemImage: "play.fill").padding(.horizontal, 4)
+                        Label(due.count > 40 ? "Review 40 Cards" : "Start Review", systemImage: "play.fill")
+                            .padding(.horizontal, 4)
+                            .frame(maxWidth: layout.compact ? .infinity : nil)
                     }
                     .controlSize(.large)
                     .buttonStyle(.borderedProminent)
@@ -386,7 +392,9 @@ struct ReviewHubView: View {
                     .keyboardShortcut(.defaultAction)
                 }
 
-                HStack(spacing: 14) {
+                let gap: CGFloat = layout.compact ? 10 : 14
+                let columns = Array(repeating: GridItem(.flexible(), spacing: gap), count: layout.compact ? 2 : 4)
+                LazyVGrid(columns: columns, spacing: gap) {
                     StatTile(value: "\(due.count)", label: "Due now")
                     StatTile(value: "\(hub.reviewedToday)", label: "Reviewed today")
                     StatTile(value: "\(hub.streak)", label: "Day streak")
@@ -463,8 +471,7 @@ struct ReviewHubView: View {
                     }
                 }
             }
-            .padding(.horizontal, 44)
-            .padding(.vertical, 36)
+            .padding(layout.insets)
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -492,6 +499,7 @@ private struct StatTile: View {
 
 /// One source of cards on the review dashboard, with the way to review just that source or go to it.
 private struct SourceRow: View {
+    var layout = HubLayout()
     let title: String
     let cards: [Flashcard]
     let note: String?
@@ -503,13 +511,16 @@ private struct SourceRow: View {
         let due = cards.filter { $0.isDue() }.count
         let learned = cards.filter { !$0.isNew }.count
         let mature = cards.filter(\.isMature).count
-        HStack(spacing: 14) {
+        let row = layout.compact
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 14))
+        row {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.scaled(size: 13, weight: .semibold, design: .serif)).lineLimit(1)
+                Text(title).font(.scaled(size: 13, weight: .semibold, design: .serif)).lineLimit(layout.compact ? 2 : 1)
                 Text("\(cards.count) card\(cards.count == 1 ? "" : "s") · \(due) due · \(mature) mature" + (note.map { " · \($0)" } ?? ""))
-                    .font(.scaled(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.scaled(size: 11)).foregroundStyle(.secondary).lineLimit(layout.compact ? nil : 1)
             }
-            Spacer()
+            if !layout.compact { Spacer() }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.quaternary)
@@ -517,12 +528,17 @@ private struct SourceRow: View {
                     Capsule().fill(Color.folioAccent).frame(width: g.size.width * fraction(mature, cards.count))
                 }
             }
-            .frame(width: 110, height: 5)
+            .frame(width: layout.compact ? nil : 110, height: 5)
             .help("Dark: remembered for three weeks or more. Light: seen at least once.")
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(learned) of \(cards.count) cards seen, \(mature) remembered for three weeks or more")
-            if due > 0 { Button("Review \(due)", action: review).controlSize(.small).buttonStyle(.borderedProminent) }
-            if let open { Button(openLabel, action: open).controlSize(.small) }
+            if due > 0 || open != nil {
+                HStack(spacing: 14) {
+                    if due > 0 { Button("Review \(due)", action: review).buttonStyle(.borderedProminent) }
+                    if let open { Button(openLabel, action: open) }
+                }
+                .controlSize(layout.compact ? .regular : .small)
+            }
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.quaternary.opacity(0.5)))
@@ -566,6 +582,7 @@ struct AskHubView: View {
 // MARK: - Library-wide concept map
 
 struct MapHubView: View {
+    var layout = HubLayout()
     @Environment(AppModel.self) private var app
     @Bindable var hub: StudyHub
     @State private var selection: String?
@@ -579,22 +596,17 @@ struct MapHubView: View {
                 Text("Open a book, choose Study ▸ Map, and map a section. Every map you make is collected here, and concepts that appear in more than one source are joined.")
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
             }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, layout.compact ? layout.insets.leading : 0)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
+                if layout.compact {
+                    mapHeader(map.legend)
+                }
                 GraphView(nodes: map.nodes.map(\.node), edges: map.edges, selection: $selection)
-                    .overlay(alignment: .topLeading) { legend(map.legend) }
-                    .overlay(alignment: .topTrailing) {
-                        HStack(spacing: 8) {
-                            if hub.isLinking { ProgressView().controlSize(.small) }
-                            Button(hub.isLinking ? "Looking for connections…" : (hub.library.links == nil ? "Find Connections" : "Refresh Connections")) {
-                                hub.findLinks()
-                            }
-                            .disabled(hub.isLinking || hub.mappedSourceCount < 2)
-                            .help(hub.mappedSourceCount < 2 ? "Map sections in at least two sources first" : "Ask \(AI.name) to link ideas between sources")
-                        }
-                        .controlSize(.small)
-                        .padding(10)
+                    .overlay(alignment: .topLeading) {
+                        if !layout.compact { mapHeader(map.legend) }
                     }
                 Divider().opacity(0.5)
                 detail(map.nodes)
@@ -602,12 +614,38 @@ struct MapHubView: View {
         }
     }
 
+    private func mapHeader(_ items: [(String, Color)]) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            if layout.compact && items.count > 3 {
+                ScrollView { legend(items) }.frame(height: 84)
+            } else {
+                legend(items)
+            }
+            Spacer(minLength: 0)
+            connectionButton
+        }
+    }
+
+    private var connectionButton: some View {
+        HStack(spacing: 8) {
+            if hub.isLinking { ProgressView().controlSize(.small) }
+            Button(hub.isLinking ? "Looking for connections…" : (hub.library.links == nil ? "Find Connections" : "Refresh Connections")) {
+                hub.findLinks()
+            }
+            .disabled(hub.isLinking || hub.mappedSourceCount < 2)
+            .help(hub.mappedSourceCount < 2 ? "Map sections in at least two sources first" : "Ask \(AI.name) to link ideas between sources")
+        }
+        .controlSize(.small)
+        .padding(10)
+    }
+
     private func legend(_ items: [(String, Color)]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(spacing: 6) {
                     Circle().fill(item.1).frame(width: 7, height: 7)
-                    Text(item.0).font(.scaled(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(item.0).font(.scaled(size: 10.5)).foregroundStyle(.secondary)
+                        .lineLimit(layout.compact ? 2 : 1)
                 }
             }
             if items.count > 1 {
@@ -628,7 +666,10 @@ struct MapHubView: View {
                 if !n.summary.isEmpty {
                     Text(n.summary).font(.scaled(size: 13)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 8) {
+                let links = layout.compact
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 8))
+                links {
                     ForEach(Array(n.sources.prefix(4).enumerated()), id: \.offset) { _, s in
                         if let item = app.library.first(where: { $0.id == s.bookID }) {
                             Button { app.open(item.url, section: s.key) } label: {

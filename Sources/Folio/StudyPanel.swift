@@ -540,6 +540,7 @@ private struct CardRow: View {
 // MARK: - Review session (used for chapter quizzes and the library-wide queue)
 
 struct ReviewSessionView: View {
+    private var layout = HubLayout()
     let title: String
     let onGrade: (ReviewItem, ReviewGrade) -> Void
     let onDone: () -> Void
@@ -566,16 +567,26 @@ struct ReviewSessionView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Text(title).font(.scaled(size: 12, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
-                ProgressView(value: Double(done), total: Double(max(total, 1))).frame(maxWidth: 220)
+                ProgressView(value: Double(done), total: Double(max(total, 1)))
+                    .frame(maxWidth: layout.compact ? .infinity : 220)
                 Text("\(done)/\(total)").font(.scaled(size: 11.5)).monospacedDigit().foregroundStyle(.secondary)
-                Spacer()
+                if !layout.compact { Spacer() }
                 Button("End") { onDone() }.controlSize(.small)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, layout.compact ? layout.insets.leading : 20)
             .padding(.vertical, 10)
             Divider().opacity(0.5)
             if let item = queue.first {
-                card(item)
+                if layout.compact {
+                    GeometryReader { bounds in
+                        ScrollView {
+                            card(item).frame(minHeight: bounds.size.height)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
+                } else {
+                    card(item)
+                }
             } else {
                 finished
             }
@@ -613,8 +624,8 @@ struct ReviewSessionView: View {
                     }
                 }
             }
-            .padding(28)
-            .frame(maxWidth: 620, alignment: .leading)
+            .padding(layout.compact ? 16 : 28)
+            .frame(maxWidth: layout.compact ? .infinity : 620, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(platform: .textBackgroundColor)))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.quaternary))
             .shadow(color: .black.opacity(0.07), radius: 14, y: 5)
@@ -630,8 +641,10 @@ struct ReviewSessionView: View {
                                 Text(Flashcard.intervalLabel(item.card.nextInterval(grade)))
                                     .font(.scaled(size: 10.5)).foregroundStyle(.secondary)
                             }
-                            .frame(width: 86)
+                            .frame(width: layout.compact ? nil : 86)
+                            .frame(maxWidth: layout.compact ? .infinity : nil, minHeight: layout.compact ? 44 : nil)
                             .padding(.vertical, 4)
+                            .contentShape(Rectangle())
                         }
                         .keyboardShortcut(KeyEquivalent(Character("\(grade.rawValue)")), modifiers: [])
                     }
@@ -651,7 +664,7 @@ struct ReviewSessionView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(24)
+        .padding(layout.compact ? layout.insets.leading : 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

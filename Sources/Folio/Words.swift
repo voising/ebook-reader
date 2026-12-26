@@ -265,15 +265,18 @@ final class WordStore {
 // MARK: - Words tab
 
 struct WordsHubView: View {
+    var layout = HubLayout()
     @Bindable var store: WordStore
 
-    private let columns = [GridItem(.adaptive(minimum: 270, maximum: 420), spacing: 16, alignment: .top)]
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: 270, maximum: layout.compact ? .infinity : 420), spacing: 16, alignment: .top)]
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: layout.spacing) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Words").font(.scaled(size: 34, weight: .semibold, design: .serif))
+                    Text("Words").font(layout.titleFont)
                     Text(subtitle).foregroundStyle(.secondary)
                 }
                 if store.words.isEmpty {
@@ -297,8 +300,7 @@ struct WordsHubView: View {
                     }
                 }
             }
-            .padding(.horizontal, 44)
-            .padding(.vertical, 36)
+            .padding(layout.insets)
             .frame(maxWidth: 1200, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -322,6 +324,7 @@ struct WordsHubView: View {
 }
 
 private struct WordCard: View {
+    var layout = HubLayout()
     let word: VocabWord
     let isDefining: Bool
     let onSpeak: () -> Void
@@ -329,12 +332,19 @@ private struct WordCard: View {
     let onRemove: () -> Void
     @State private var hovering = false
 
+    @ViewBuilder private var term: some View {
+        Text(word.word).font(.scaled(size: 22, weight: .semibold, design: .serif))
+        if let part = word.partOfSpeech {
+            Text(part).font(.scaled(size: 12, design: .serif)).italic().foregroundStyle(.secondary)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(word.word).font(.scaled(size: 22, weight: .semibold, design: .serif)).lineLimit(1)
-                if let part = word.partOfSpeech {
-                    Text(part).font(.scaled(size: 12, design: .serif)).italic().foregroundStyle(.secondary).lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) { term }
+                    VStack(alignment: .leading, spacing: 2) { term }
                 }
                 Spacer(minLength: 4)
                 #if os(macOS)
@@ -392,7 +402,7 @@ private struct WordCard: View {
                 Text(source).font(.scaled(size: 10.5)).foregroundStyle(.tertiary).lineLimit(1)
             }
         }
-        .padding(16)
+        .padding(layout.compact ? 12 : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.quaternary.opacity(0.5)))
         .onHover { hovering = $0 }

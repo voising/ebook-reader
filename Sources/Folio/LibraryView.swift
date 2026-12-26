@@ -1,8 +1,27 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Shared page margins and typography for the library tabs.
+struct HubLayout: DynamicProperty {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    var compact: Bool { sizeClass == .compact }
+    #else
+    let compact = false
+    #endif
+
+    var insets: EdgeInsets {
+        let x: CGFloat = compact ? 12 : 44
+        let y: CGFloat = compact ? 12 : 36
+        return EdgeInsets(top: y, leading: x, bottom: y, trailing: x)
+    }
+    var spacing: CGFloat { compact ? 18 : 28 }
+    var titleFont: Font { .scaled(size: compact ? 30 : 34, weight: .semibold, design: .serif) }
+}
+
 /// The home screen: the bookshelf plus the library-wide study tools.
 struct HubView: View {
+    private var layout = HubLayout()
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -28,7 +47,8 @@ struct HubView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .fixedSize()
+                .fixedSize(horizontal: !layout.compact, vertical: true)
+                .frame(maxWidth: layout.compact ? .infinity : nil)
             }
         }
         .sheet(isPresented: $app.showAddLink) { AddLinkSheet().environment(app) }
@@ -56,7 +76,13 @@ struct LibraryView: View {
     @State private var query = ""
     @AppStorage("librarySort") private var sort = LibrarySort.recent
 
-    private let columns = [GridItem(.adaptive(minimum: 150, maximum: 190), spacing: 32, alignment: .top)]
+    private var layout = HubLayout()
+    private var compact: Bool { layout.compact }
+
+    private var columns: [GridItem] {
+        [GridItem(.adaptive(minimum: compact ? 134 : 150, maximum: compact ? 210 : 190),
+                  spacing: compact ? 12 : 32, alignment: .top)]
+    }
 
     /// The shelf as shown: filtered by the search field, in the chosen order.
     private var shelf: [LibraryItem] {
@@ -80,13 +106,13 @@ struct LibraryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: layout.spacing) {
                 header
 
                 if app.library.isEmpty {
                     emptyState
                 } else {
-                    if let current { ContinueCard(item: current) { app.open(current.url) } }
+                    if let current { ContinueCard(item: current, compact: compact) { app.open(current.url) } }
                     let shelf = shelf
                     if shelf.isEmpty {
                         Text("Nothing in your library matches “\(query)”.")
@@ -94,9 +120,9 @@ struct LibraryView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 60)
                     }
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 36) {
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: compact ? 24 : 36) {
                         ForEach(shelf) { item in
-                            Button { app.open(item.url) } label: { BookCard(item: item) }
+                            Button { app.open(item.url) } label: { BookCard(item: item, compact: compact) }
                                 .buttonStyle(PressableCardStyle())
                                 .accessibilityElement(children: .ignore)
                                 .accessibilityLabel(item.author.isEmpty ? item.title : "\(item.title), \(item.author)")
@@ -121,8 +147,7 @@ struct LibraryView: View {
                     }
                 }
             }
-            .padding(.horizontal, 44)
-            .padding(.vertical, 36)
+            .padding(layout.insets)
             .frame(maxWidth: 1200, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -155,9 +180,33 @@ struct LibraryView: View {
         }
     }
 
-    /// One row when it fits (Mac, iPad landscape); otherwise search and sort move to a second row, and on
-    /// the narrowest screens the buttons drop their text. Nothing in it ever wraps mid-word.
-    private var header: some View {
+    @ViewBuilder private var header: some View {
+        if compact {
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    Text("Library").font(layout.titleFont)
+                    Spacer(minLength: 0)
+                    headerButtons(compact: true)
+                }
+                if app.library.count > 1 {
+                    HStack(spacing: 8) {
+                        searchField
+                        Menu {
+                            sortOptions
+                        } label: {
+                            Image(systemName: "arrow.up.arrow.down").frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel("Sort library")
+                        .accessibilityValue(sort.rawValue)
+                    }
+                }
+            }
+        } else {
+            wideHeader
+        }
+    }
+
+    private var wideHeader: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 titleBlock
@@ -192,7 +241,7 @@ struct LibraryView: View {
     private var titleBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Library")
-                .font(.scaled(size: 34, weight: .semibold, design: .serif))
+                .font(layout.titleFont)
             // Videos and articles sit on the shelf too, so they aren't all "books".
             Text(app.library.isEmpty ? "Your books will appear here." :
                  "\(app.library.count) item\(app.library.count == 1 ? "" : "s")")
@@ -201,20 +250,26 @@ struct LibraryView: View {
         .fixedSize()
     }
 
-    private var sortPicker: some View {
+    private var sortOptions: some View {
         Picker("Sort", selection: $sort) {
             ForEach(LibrarySort.allCases) { Text($0.rawValue).tag($0) }
         }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .fixedSize()
-        .controlSize(.large)
-        .help("Sort the library")
+    }
+
+    private var sortPicker: some View {
+        sortOptions
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .controlSize(.large)
+            .help("Sort the library")
     }
 
     @ViewBuilder private func headerButtons(compact: Bool) -> some View {
         Button { app.showAddLink = true } label: {
             Label("Add Link…", systemImage: "link").padding(.horizontal, compact ? 0 : 4)
+                .frame(minWidth: compact ? 44 : nil, minHeight: compact ? 44 : nil)
+                .contentShape(Rectangle())
         }
         .labelStyle(compact ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
         .controlSize(.large)
@@ -232,7 +287,7 @@ struct LibraryView: View {
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Search", text: $query)
+            TextField(compact ? "Search \(app.library.count) items" : "Search", text: $query)
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
             if !query.isEmpty {
@@ -299,35 +354,38 @@ private struct PressableCardStyle: ButtonStyle {
 /// The book being read, one click from where it was left.
 private struct ContinueCard: View {
     let item: LibraryItem
+    let compact: Bool
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: 16) {
+            HStack(spacing: compact ? 12 : 16) {
                 Color.clear
-                    .frame(width: 46, height: 69)
+                    .frame(width: compact ? 50 : 46, height: compact ? 66 : 69)
                     .overlay { BookCover(item: item) }
                     .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
                     .shadow(color: .black.opacity(0.16), radius: 5, y: 3)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("CONTINUE READING")
-                        .font(.scaled(size: 10.5, weight: .semibold)).tracking(0.8).foregroundStyle(.secondary)
-                    Text(item.title).font(.scaled(size: 17, weight: .semibold, design: .serif)).lineLimit(1)
-                    HStack(spacing: 8) {
-                        if !item.author.isEmpty { Text(item.author).lineLimit(1) }
-                        Text("\(Int(item.progress * 100))% read").monospacedDigit()
+                if compact {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Continue reading · \(Int(item.progress * 100))%")
+                            .font(.scaled(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                        Text(item.title)
+                            .font(.scaled(size: 16, weight: .semibold, design: .serif))
+                            .lineLimit(3)
                     }
-                    .font(.scaled(size: 12)).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Color.folioAccent, in: Circle())
+                } else {
+                    details
                 }
-                Spacer(minLength: 12)
-                Label("Resume", systemImage: "play.fill")
-                    .font(.scaled(size: 13, weight: .semibold))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .foregroundStyle(.white)
-                    .background(Color.folioAccent, in: Capsule())
             }
-            .padding(14)
+            .padding(compact ? 12 : 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.quaternary.opacity(0.5)))
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -337,17 +395,45 @@ private struct ContinueCard: View {
         .accessibilityLabel("Continue reading \(item.title), \(Int(item.progress * 100)) percent read")
         .accessibilityAddTraits(.isButton)
     }
+
+    @ViewBuilder private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("CONTINUE READING")
+                .font(.scaled(size: 10.5, weight: .semibold)).tracking(0.8).foregroundStyle(.secondary)
+            Text(item.title).font(.scaled(size: 17, weight: .semibold, design: .serif)).lineLimit(1)
+            HStack(spacing: 8) {
+                if !item.author.isEmpty { Text(item.author).lineLimit(1) }
+                Text("\(Int(item.progress * 100))% read").monospacedDigit()
+            }
+            .font(.scaled(size: 12)).foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 12)
+        Label("Resume", systemImage: "play.fill")
+            .font(.scaled(size: 13, weight: .semibold))
+            .fixedSize()
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .foregroundStyle(.white)
+            .background(Color.folioAccent, in: Capsule())
+    }
 }
 
 private struct BookCard: View {
     let item: LibraryItem
+    let compact: Bool
     @State private var hovering = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var titleLines: Int {
+        guard compact else { return 2 }
+        return typeSize >= .xxLarge ? 4 : 3
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // The cover fills a fixed 2:3 slot as an overlay so wide art (video thumbnails) can't widen the card.
+            // A fixed slot keeps rows aligned even when covers have different aspect ratios.
             Color.clear
-                .aspectRatio(2 / 3, contentMode: .fit)
+                .aspectRatio(compact ? 3 / 4 : 2 / 3, contentMode: .fit)
                 .overlay { BookCover(item: item) }
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.black.opacity(0.08), lineWidth: 0.5))
@@ -357,8 +443,8 @@ private struct BookCard: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(.scaled(size: 13, weight: .semibold, design: .serif))
-                    .lineLimit(2)
+                    .font(.scaled(size: compact ? 14 : 13, weight: .semibold, design: .serif))
+                    .lineLimit(titleLines, reservesSpace: compact)
                     .multilineTextAlignment(.leading)
                 if !item.author.isEmpty {
                     Text(item.author).font(.scaled(size: 11.5)).foregroundStyle(.secondary).lineLimit(1)
